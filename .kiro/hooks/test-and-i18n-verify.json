@@ -1,0 +1,14 @@
+{
+  "name": "Automated Unit Tests & Bilingual i18n Parity Check",
+  "version": "1.0.0",
+  "description": "Runs the full zero-dependency node:test suite including en.json <-> zh-CN.json key and placeholder parity verification after edits under src/ or tests/.",
+  "enabled": true,
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/**/*.js", "src/web/static/**", "tests/**/*.test.js"]
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "npm test"
+  }
+}

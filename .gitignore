@@ -9,6 +9,15 @@ dist/
 .backups/
 config/bridge-config.json
 .env
+.kiro/permissions.yaml
+.secret-denylist
+
+# Media artifacts (allowlist checked-in demo videos & curated sample inputs)
+*.mp4
+*.avi
+!docs/demos/videos/*.mp4
+!docs/demos/inputs/*.mp4
+!docs/demos/inputs/*.avi
 
 # OS & Editor files
 .DS_Store

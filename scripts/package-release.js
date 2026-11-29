@@ -1,6 +1,7 @@
-// scripts/package-release.js - Build zero-dependency Source & Portable ZIP packages in dist/
+// scripts/package-release.js - Build zero-dependency Source, Tarball & Portable ZIP packages + SHA256SUMS.txt
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
@@ -10,12 +11,13 @@ const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const version = pkg.version || '4.0.0';
+const version = pkg.version || '4.1.0';
 
 const INCLUDE_FILES = [
   'package.json',
   'README.md',
-  'README_zh.md',
+  'README.zh-CN.md',
+  'AGENTS.md',
   'LICENSE',
   'CHANGELOG.md',
   'CONTRIBUTING.md',
@@ -31,7 +33,7 @@ const INCLUDE_FILES = [
   'stop.sh',
 ];
 
-const INCLUDE_DIRS = ['bin', 'src', 'scripts', 'docs'];
+const INCLUDE_DIRS = ['bin', 'src', 'scripts', 'docs', 'tests', '.kiro', 'kiro-power'];
 
 function copyAppFiles(targetDir) {
   fs.mkdirSync(targetDir, { recursive: true });
@@ -46,7 +48,10 @@ function copyAppFiles(targetDir) {
   for (const dir of INCLUDE_DIRS) {
     const srcDir = path.join(ROOT, dir);
     if (fs.existsSync(srcDir)) {
-      fs.cpSync(srcDir, path.join(targetDir, dir), { recursive: true });
+      fs.cpSync(srcDir, path.join(targetDir, dir), {
+        recursive: true,
+        filter: (srcPath) => path.basename(srcPath) !== 'permissions.yaml',
+      });
     }
   }
 
@@ -69,6 +74,17 @@ function createZip(sourceFolder, zipPath) {
   }
 }
 
+function createTarGz(sourceFolder, tarGzPath) {
+  if (fs.existsSync(tarGzPath)) fs.unlinkSync(tarGzPath);
+  execFileSync('tar', ['-czf', tarGzPath, '-C', sourceFolder, '.'], { stdio: 'inherit' });
+}
+
+function sha256File(filePath) {
+  const hash = crypto.createHash('sha256');
+  hash.update(fs.readFileSync(filePath));
+  return hash.digest('hex');
+}
+
 console.log('========================================================');
 console.log(`  Packaging Kiro-Claude-Bridge v${version} Releases`);
 console.log('========================================================\n');
@@ -76,13 +92,20 @@ console.log('========================================================\n');
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
-// 1. Lightweight zero-dependency source bundle (Works on any Node >= 18 without npm install)
+const artifacts = [];
+
+// 1. Lightweight zero-dependency source bundles (.zip & .tar.gz)
 const sourceName = `kiro-claude-bridge-source-v${version}`;
 const sourceDir = path.join(DIST, sourceName);
 const sourceZip = path.join(DIST, `${sourceName}.zip`);
+const sourceTarGz = path.join(DIST, `${sourceName}.tar.gz`);
+
 copyAppFiles(sourceDir);
 createZip(sourceDir, sourceZip);
-console.log(`[OK] Source plug-and-play bundle: ${sourceZip}`);
+createTarGz(sourceDir, sourceTarGz);
+artifacts.push(sourceZip, sourceTarGz);
+console.log(`[OK] Source plug-and-play ZIP: ${sourceZip}`);
+console.log(`[OK] Source plug-and-play TGZ: ${sourceTarGz}`);
 
 // 2. Self-contained Windows x64 Portable Bundle (Includes node.exe runtime — works without Node installed!)
 if (process.platform === 'win32') {
@@ -96,7 +119,19 @@ if (process.platform === 'win32') {
   fs.copyFileSync(process.execPath, path.join(runtimeDir, 'node.exe'));
 
   createZip(portableDir, portableZip);
+  fs.rmSync(portableDir, { recursive: true, force: true });
+  artifacts.push(portableZip);
   console.log(`[OK] Portable zero-install bundle: ${portableZip}`);
 }
+
+fs.rmSync(sourceDir, { recursive: true, force: true });
+
+// 3. Generate SHA256SUMS.txt
+const checksumLines = artifacts
+  .map((filePath) => `${sha256File(filePath)}  ${path.basename(filePath)}`)
+  .sort((a, b) => a.split('  ')[1].localeCompare(b.split('  ')[1]));
+const checksumFile = path.join(DIST, 'SHA256SUMS.txt');
+fs.writeFileSync(checksumFile, `${checksumLines.join('\n')}\n`, 'utf8');
+console.log(`[OK] Reproducible SHA256 checksums: ${checksumFile}`);
 
 console.log('\n[DONE] Packaging completed cleanly in dist/');

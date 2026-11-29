@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kiro-Claude-Bridge v4 | 零依赖即插即用控制看板</title>
+  <title>Kiro-Claude-Bridge v4 | Plug-and-Play Control Dashboard</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,26 +19,31 @@
         <div>
           <div class="brand-title">
             <h1>Kiro-Claude-Bridge</h1>
-            <span class="version-pill font-mono">v4.0.0 · 零依赖即插即用</span>
+            <span class="version-pill font-mono" data-i18n="header.versionPill">v4.1.0 · Zero-Dep Plug-and-Play</span>
           </div>
-          <p class="brand-sub">Kiro IDE ➔ Claude Desktop / Claude Code / OpenAI 全协议网关（严禁开机自启）</p>
+          <p class="brand-sub" data-i18n="header.subtitle">Kiro IDE -&gt; Claude Desktop / Claude Code / OpenAI Gateway (Zero Auto-Start)</p>
         </div>
       </div>
 
       <div class="header-controls">
         <div id="proxy-pill" class="status-pill">
           <span class="dot dot-red" id="status-dot"></span>
-          <span id="proxy-status-text" class="text-slate-300">正在检查...</span>
+          <span id="proxy-status-text" data-i18n="header.checking">Checking...</span>
         </div>
 
-        <button id="btn-create-shortcuts" class="btn btn-slate btn-sm" title="按需创建桌面快捷方式（绝不写开机自启）">
-          <i data-lucide="folder-plus"></i>
-          <span>桌面快捷方式</span>
+        <button id="btn-lang-toggle" class="btn btn-slate btn-sm" type="button" title="Switch Language / 切换语言">
+          <i data-lucide="globe"></i>
+          <span id="btn-lang-text">中文</span>
         </button>
 
-        <button id="btn-toggle-proxy" class="btn btn-primary btn-sm">
+        <button id="btn-create-shortcuts" class="btn btn-slate btn-sm" type="button" data-i18n-title="header.shortcutsTitle" title="Create optional Windows Desktop shortcuts (never writes auto-start)">
+          <i data-lucide="folder-plus"></i>
+          <span data-i18n="header.shortcutsBtn">Desktop Shortcuts</span>
+        </button>
+
+        <button id="btn-toggle-proxy" class="btn btn-primary btn-sm" type="button">
           <i data-lucide="play"></i>
-          <span id="btn-toggle-text">启动代理</span>
+          <span id="btn-toggle-text" data-i18n="header.startProxy">Start Proxy</span>
         </button>
       </div>
     </div>
@@ -47,30 +52,36 @@
   <!-- Main Content -->
   <main class="container-max main-content">
 
-    <!-- Port Conflict Diagnostic Banner (Hidden unless port is occupied externally) -->
+    <!-- Zero-Login Demo Mode Banner -->
+    <section id="demo-mode-banner" class="demo-banner hidden">
+      <i data-lucide="sparkles"></i>
+      <span data-i18n="demo.banner">Demo Sandbox Active (Zero-Login Mode): Running local loopback simulation with full Anthropic/OpenAI protocol routing. Host files are untouched.</span>
+    </section>
+
+    <!-- Port Conflict Diagnostic Banner -->
     <section id="port-conflict-banner" class="conflict-banner hidden">
       <div class="conflict-header">
         <div class="conflict-icon">
           <i data-lucide="alert-triangle"></i>
         </div>
         <div style="flex:1; min-width:0;">
-          <h3 class="conflict-title" id="conflict-title">检测到代理端口被其他进程占用，导致本地代理无法启动</h3>
-          <p class="conflict-desc" id="conflict-desc">端口冲突诊断详情加载中...</p>
+          <h3 class="conflict-title" id="conflict-title" data-i18n="conflict.defaultTitle">Proxy port is occupied by another process; local proxy cannot start.</h3>
+          <p class="conflict-desc" id="conflict-desc" data-i18n="conflict.defaultDesc">Inspecting port conflict details...</p>
         </div>
       </div>
       <div class="conflict-meta font-mono" id="conflict-process-meta"></div>
       <div id="legacy-autostart-box" class="autostart-check hidden">
         <input type="checkbox" id="chk-disable-legacy-autostart" checked>
-        <label for="chk-disable-legacy-autostart">同时清理系统中残留的旧版 <code>Startup\Kiro Proxy.lnk</code> 开机自启项（防止重启后再次抢占端口）</label>
+        <label for="chk-disable-legacy-autostart" data-i18n="conflict.legacyCheckbox">Also remove legacy Startup\Kiro Proxy.lnk to prevent port hijacking on reboot</label>
       </div>
       <div class="conflict-actions">
-        <button id="btn-takeover-port" class="btn btn-danger">
+        <button id="btn-takeover-port" class="btn btn-danger" type="button">
           <i data-lucide="zap"></i>
-          <span>一键接管端口并启动代理</span>
+          <span data-i18n="conflict.takeoverBtn">Take Over Port &amp; Start Proxy</span>
         </button>
-        <button id="btn-switch-free-port" class="btn btn-amber-soft">
+        <button id="btn-switch-free-port" class="btn btn-amber-soft" type="button">
           <i data-lucide="arrow-right-left"></i>
-          <span id="btn-switch-port-text">切换至空闲端口 (3458) 并同步配置</span>
+          <span id="btn-switch-port-text">Switch to Free Port (3458) &amp; Sync</span>
         </button>
       </div>
     </section>
@@ -81,11 +92,11 @@
         <div class="hero-icon hero-icon-sky">
           <i data-lucide="zap"></i>
         </div>
-        <h2>一键接入 Kiro 模式</h2>
-        <p>全量动态同步 Kiro 可用模型（严格 A-Z 排序）到 Claude Desktop UI、Claude Code 与 CC Switch 并确保代理运行。</p>
-        <button id="btn-switch-kiro" class="btn btn-hero-sky">
+        <h2 data-i18n="hero.connectTitle">Switch to Kiro Mode</h2>
+        <p data-i18n="hero.connectDesc">Sync all live A-Z Kiro models into Claude Desktop UI, Claude Code CLI, and CC Switch, and ensure the proxy is running.</p>
+        <button id="btn-switch-kiro" class="btn btn-hero-sky" type="button">
           <i data-lucide="rocket"></i>
-          <span>立即应用 Kiro 代理模式</span>
+          <span data-i18n="hero.connectBtn">Apply Kiro Proxy Mode</span>
         </button>
       </div>
 
@@ -93,11 +104,11 @@
         <div class="hero-icon hero-icon-amber">
           <i data-lucide="rotate-ccw"></i>
         </div>
-        <h2>一键恢复原状 (零污染)</h2>
-        <p>安全停止代理端口，从初始纯净备份完整还原 Claude Desktop 与 Claude Code，毫无残留。</p>
-        <button id="btn-restore-original" class="btn btn-hero-slate">
+        <h2 data-i18n="hero.restoreTitle">Zero-Pollution Restore</h2>
+        <p data-i18n="hero.restoreDesc">Stop the proxy cleanly and roll back Claude Desktop &amp; Claude Code settings from pristine .backups/ snapshots.</p>
+        <button id="btn-restore-original" class="btn btn-hero-slate" type="button">
           <i data-lucide="undo-2"></i>
-          <span>一键断开并还原初始配置</span>
+          <span data-i18n="hero.restoreBtn">Disconnect &amp; Restore Original</span>
         </button>
       </div>
     </section>
@@ -106,38 +117,38 @@
     <section class="grid-4">
       <div class="stat-card">
         <div class="stat-head">
-          <span>代理核心状态</span>
+          <span data-i18n="stat.proxyTitle">Proxy Core</span>
           <i data-lucide="server" class="text-sky"></i>
         </div>
-        <div class="stat-value" id="stat-proxy-status">检查中...</div>
+        <div class="stat-value" id="stat-proxy-status" data-i18n="header.checking">Checking...</div>
         <div class="stat-sub font-mono" id="stat-proxy-port">API: http://127.0.0.1:3456</div>
       </div>
 
       <div class="stat-card">
         <div class="stat-head">
-          <span>Kiro 授权凭据</span>
+          <span data-i18n="stat.authTitle">Kiro Credentials</span>
           <i data-lucide="shield-check" class="text-emerald"></i>
         </div>
         <div class="stat-value text-emerald" id="stat-auth-provider">--</div>
-        <div class="stat-sub truncate" id="stat-auth-expiry">有效期至: --</div>
+        <div class="stat-sub truncate" id="stat-auth-expiry">Expires: --</div>
       </div>
 
       <div class="stat-card">
         <div class="stat-head">
-          <span>Claude Desktop UI</span>
+          <span data-i18n="stat.desktopTitle">Claude Desktop UI</span>
           <i data-lucide="layout" class="text-purple"></i>
         </div>
         <div class="stat-value" id="stat-desktop-status">--</div>
-        <div class="stat-sub" id="stat-desktop-models">正在同步模型状态...</div>
+        <div class="stat-sub" id="stat-desktop-models">--</div>
       </div>
 
       <div class="stat-card">
         <div class="stat-head">
-          <span>调用统计</span>
+          <span data-i18n="stat.usageTitle">Session Telemetry</span>
           <i data-lucide="activity" class="text-amber"></i>
         </div>
-        <div class="stat-value" id="stat-total-requests">0 次请求</div>
-        <div class="stat-sub" id="stat-tokens">Tokens 输入/输出: 0 / 0</div>
+        <div class="stat-value" id="stat-total-requests">0 requests</div>
+        <div class="stat-sub" id="stat-tokens">Tokens In / Out: 0 / 0</div>
       </div>
     </section>
 
@@ -147,31 +158,31 @@
         <div>
           <h2 class="section-title">
             <i data-lucide="cpu"></i>
-            <span>Kiro IDE 全量模型矩阵</span>
-            <span id="model-count-badge" class="pill pill-sky">加载中...</span>
-            <span class="pill pill-indigo">A-Z 严格字典序</span>
-            <span class="pill pill-emerald">动态同步</span>
+            <span data-i18n="matrix.title">Kiro IDE Model Matrix</span>
+            <span id="model-count-badge" class="pill pill-sky" data-i18n="matrix.loading">Loading...</span>
+            <span class="pill pill-indigo" data-i18n="matrix.sortBadge">Strict A-Z</span>
+            <span class="pill pill-emerald" data-i18n="matrix.liveBadge">Live Sync</span>
           </h2>
-          <p class="section-sub">严格对应 Kiro IDE 真实模型（含 Claude Opus/Sonnet/Haiku 5.5 三重奏，绝不虚构），支持一键注入 Claude Desktop。</p>
+          <p class="section-sub" data-i18n="matrix.subtitle">Mirrors active Kiro IDE models strictly A-Z (including Claude Opus/Sonnet/Haiku 5.5 trio) with one-click Claude Desktop sync.</p>
         </div>
         <div class="badge-row">
-          <button id="btn-live-fetch" class="btn btn-indigo-soft">
+          <button id="btn-live-fetch" class="btn btn-indigo-soft" type="button">
             <i data-lucide="refresh-cw"></i>
-            <span>从 Kiro 实时获取</span>
+            <span data-i18n="matrix.liveFetchBtn">Live Fetch from Kiro</span>
           </button>
-          <button id="btn-open-effort-modal" class="btn btn-purple-soft">
+          <button id="btn-open-effort-modal" class="btn btn-purple-soft" type="button">
             <i data-lucide="sliders"></i>
-            <span>思考参数配置</span>
+            <span data-i18n="matrix.effortBtn">Effort Settings</span>
           </button>
-          <button id="btn-sync-models" class="btn btn-sky-soft">
+          <button id="btn-sync-models" class="btn btn-sky-soft" type="button">
             <i data-lucide="send"></i>
-            <span>一键同步到 Claude Desktop</span>
+            <span data-i18n="matrix.syncBtn">Sync to Claude Desktop</span>
           </button>
         </div>
       </div>
 
       <div id="models-grid" class="grid-3">
-        <div class="text-slate-500">正在加载 Kiro 模型列表...</div>
+        <div class="text-slate-500" data-i18n="matrix.loading">Loading...</div>
       </div>
     </section>
 
@@ -182,40 +193,40 @@
           <div class="section-header" style="margin-bottom:1rem; padding-bottom:0.75rem;">
             <h2 class="section-title" style="font-size:1rem;">
               <i data-lucide="terminal-square" class="text-emerald"></i>
-              <span>在线 API 测试沙盒 (Playground)</span>
+              <span data-i18n="playground.title">Interactive API Playground</span>
             </h2>
-            <span class="text-slate-400" style="font-size:0.75rem;">验证代理连通性与思考强度参数</span>
+            <span class="text-slate-400" style="font-size:0.75rem;" data-i18n="playground.subtitle">Verify proxy streaming &amp; reasoning effort parameters</span>
           </div>
 
           <div class="form-stack">
             <div>
-              <label class="field-label" for="playground-model">测试模型 (严格 A-Z 字典序)</label>
+              <label class="field-label" for="playground-model" data-i18n="playground.modelLabel">Target Model (Strict A-Z)</label>
               <select id="playground-model" class="field-input font-mono"></select>
             </div>
 
             <div id="playground-effort-wrapper" class="effort-box">
               <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.4rem;">
-                <label for="playground-effort" style="font-size:0.75rem; font-weight:500; color:#cbd5e1;">思考强度 (Effort / Thinking)</label>
-                <span id="playground-effort-hint" class="text-purple font-mono" style="font-size:0.68rem;">支持调节</span>
+                <label for="playground-effort" class="field-label" style="margin:0;" data-i18n="playground.effortLabel">Reasoning Effort / Thinking</label>
+                <span id="playground-effort-hint" class="text-purple font-mono" style="font-size:0.68rem;">--</span>
               </div>
               <select id="playground-effort" class="field-input font-mono" style="padding:0.38rem 0.65rem; font-size:0.75rem;"></select>
             </div>
 
             <div>
-              <label class="field-label" for="playground-prompt">提示词 (Prompt)</label>
-              <textarea id="playground-prompt" rows="3" class="field-input font-mono" style="resize:none;">请用一句话证明你当前能够正常回答，并列出你的模型特色。</textarea>
+              <label class="field-label" for="playground-prompt" data-i18n="playground.promptLabel">Prompt</label>
+              <textarea id="playground-prompt" rows="3" class="field-input font-mono" style="resize:none;">Reply in one short sentence proving connectivity and state your active role.</textarea>
             </div>
 
-            <button id="btn-run-test" class="btn btn-emerald">
+            <button id="btn-run-test" class="btn btn-emerald" type="button">
               <i data-lucide="send"></i>
-              <span>发送测试请求</span>
+              <span data-i18n="playground.runBtn">Send Test Request</span>
             </button>
           </div>
         </div>
 
-        <div style="border-top:1px solid #1e293b; padding-top:0.85rem;">
-          <label class="field-label">返回结果</label>
-          <div id="playground-result" class="playground-output font-mono whitespace-pre-wrap">点击上方按钮开始测试...</div>
+        <div style="border-top:1px solid var(--border-subtle); padding-top:0.85rem;">
+          <label class="field-label" data-i18n="playground.resultLabel">Response</label>
+          <div id="playground-result" class="playground-output font-mono whitespace-pre-wrap" data-i18n="playground.resultPlaceholder">Click Send Test Request above to verify live responses...</div>
         </div>
       </div>
 
@@ -223,16 +234,16 @@
         <div class="section-header" style="margin-bottom:1rem; padding-bottom:0.75rem;">
           <h2 class="section-title" style="font-size:1rem;">
             <i data-lucide="file-text"></i>
-            <span>实时转发日志 (Live Logs)</span>
+            <span data-i18n="logs.title">Live Proxy Logs</span>
           </h2>
-          <button id="btn-refresh-logs" class="btn btn-slate btn-sm">
+          <button id="btn-refresh-logs" class="btn btn-slate btn-sm" type="button">
             <i data-lucide="refresh-cw"></i>
-            <span>刷新</span>
+            <span data-i18n="logs.refreshBtn">Refresh</span>
           </button>
         </div>
 
         <div id="logs-container" class="logs-list font-mono">
-          <div class="text-slate-500" style="font-size:0.75rem;">等待 API 请求...</div>
+          <div class="text-slate-500" style="font-size:0.75rem;" data-i18n="logs.empty">Waiting for API requests...</div>
         </div>
       </div>
     </section>
@@ -241,7 +252,7 @@
 
   <footer class="app-footer">
     <div class="container-max footer-inner">
-      <div>Kiro-Claude-Bridge &copy; 2026 · Zero Dependencies · Zero Auto-Start</div>
+      <div data-i18n="footer.left">Kiro-Claude-Bridge © 2026 · Zero Dependencies · Zero Auto-Start</div>
       <div id="footer-runtime-info" class="text-slate-400">MIT License · Anthropic + OpenAI Compatible</div>
     </div>
   </footer>
@@ -251,25 +262,25 @@
     <div class="modal-box">
       <div class="modal-head">
         <div>
-          <h3 style="margin:0; font-size:1rem; color:#fff;">模型思考强度与推理预算配置 (Effort Settings)</h3>
-          <p style="margin:0.2rem 0 0; font-size:0.75rem; color:#94a3b8;">严格绑定 Kiro IDE 真实 JSON Schema，未支持推理的模型自动锁定</p>
+          <h3 style="margin:0; font-size:1rem; color:var(--text-heading);" data-i18n="modal.title">Reasoning Effort &amp; Thinking Configuration</h3>
+          <p style="margin:0.2rem 0 0; font-size:0.75rem; color:var(--text-muted);" data-i18n="modal.subtitle">Strictly bound to Kiro JSON Schemas; non-reasoning models remain fixed.</p>
         </div>
-        <button id="btn-close-effort-modal" class="btn btn-slate btn-sm" aria-label="关闭">
+        <button id="btn-close-effort-modal" class="btn btn-slate btn-sm" type="button" aria-label="Close">
           <i data-lucide="x"></i>
         </button>
       </div>
 
       <div class="modal-body" id="effort-modal-list">
-        <div class="text-slate-500">正在载入配置参数...</div>
+        <div class="text-slate-500" data-i18n="modal.loading">Loading schema parameters...</div>
       </div>
 
       <div class="modal-foot">
-        <span class="text-slate-500" style="font-size:0.72rem;">保存后将持久化写入本地配置文件并即刻生效</span>
+        <span class="text-slate-500" style="font-size:0.72rem;" data-i18n="modal.footerHint">Persisted locally to config/model-settings.json and applied immediately</span>
         <div style="display:flex; align-items:center; gap:0.65rem;">
-          <button id="btn-cancel-effort" class="btn btn-slate">取消</button>
-          <button id="btn-save-effort" class="btn btn-primary" style="background:#9333ea;">
+          <button id="btn-cancel-effort" class="btn btn-slate" type="button" data-i18n="modal.cancelBtn">Cancel</button>
+          <button id="btn-save-effort" class="btn btn-primary" style="background:#7e22ce;" type="button">
             <i data-lucide="check"></i>
-            <span>保存全部配置</span>
+            <span data-i18n="modal.saveBtn">Save All Settings</span>
           </button>
         </div>
       </div>

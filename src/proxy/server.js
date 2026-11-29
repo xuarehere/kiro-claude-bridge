@@ -96,7 +96,7 @@ export function createProxyApp() {
   app.use(jsonBodyParser({ limitBytes: 15 * 1024 * 1024 }));
 
   // Reachability check for Claude Desktop Cowork
-  app.get('/', (_req, res) => res.json({ status: 'ok', name: 'kiro-claude-bridge', version: '4.0.0' }));
+  app.get('/', (_req, res) => res.json({ status: 'ok', name: 'kiro-claude-bridge', version: '4.1.0' }));
   app.head('/', (_req, res) => res.status(200).end());
 
   // GET /health

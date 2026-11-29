@@ -1,5 +1,6 @@
 import os from 'os';
 import { getAccessToken } from './auth.js';
+import { isDemoMode } from './demo-mode.js';
 import { CONFIG } from '../config.js';
 
 let cachedCatalog = null;
@@ -240,8 +241,12 @@ export async function getNormalizedModelList(forceRefresh = false) {
   let cloudModels = [];
   let defaultModelId = 'gpt-5.6-sol';
   let isLive = false;
+  const demoMode = isDemoMode();
 
   try {
+    if (demoMode) {
+      throw new Error('Demo sandbox uses curated reference catalog');
+    }
     const raw = await fetchRawModelCatalog();
     isLive = true;
     if (raw.defaultModel?.modelId) defaultModelId = raw.defaultModel.modelId;
@@ -271,7 +276,9 @@ export async function getNormalizedModelList(forceRefresh = false) {
       };
     });
   } catch (err) {
-    console.warn('[Catalog] Failed to fetch live models from Kiro, using built-in catalog:', err.message);
+    if (!demoMode) {
+      console.warn('[Catalog] Failed to fetch live models from Kiro, using built-in catalog:', err.message);
+    }
     cloudModels = [
       {
         id: 'gpt-5.6-sol',
@@ -432,6 +439,7 @@ export async function getNormalizedModelList(forceRefresh = false) {
     models: finalModels,
     defaultModelId,
     isLive,
+    demoMode,
     liveCloudIds: cloudModels.map(m => m.id),
     fetchedAt: new Date().toISOString(),
   };

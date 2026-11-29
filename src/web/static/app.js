@@ -1,8 +1,63 @@
-// Kiro-Claude-Bridge Frontend Application Logic (Zero-Dependency ES Module)
+// Kiro-Claude-Bridge Frontend Logic (English Default + EN/zh-CN i18n, Zero Dependencies)
 
 let cachedModels = [];
 let cachedSettings = { models: {}, modelEfforts: {}, defaultEffort: 'high' };
 let lastStatusData = null;
+let currentLang = 'en';
+let messages = {};
+const dictCache = {};
+
+function resolveInitialLang() {
+  const params = new URLSearchParams(window.location.search);
+  const queryLang = params.get('lang');
+  if (queryLang === 'zh-CN' || queryLang === 'en') {
+    localStorage.setItem('kcb_lang', queryLang);
+    return queryLang;
+  }
+  const saved = localStorage.getItem('kcb_lang');
+  if (saved === 'zh-CN' || saved === 'en') return saved;
+  return 'en';
+}
+
+function t(key, vars = {}) {
+  let str = messages[key] ?? dictCache.en?.[key] ?? key;
+  for (const [k, v] of Object.entries(vars)) {
+    str = str.replaceAll(`{${k}}`, String(v ?? ''));
+  }
+  return str;
+}
+
+async function loadLocale(lang) {
+  if (!dictCache[lang]) {
+    const res = await fetch(`./i18n/${lang}.json`);
+    if (!res.ok) throw new Error(`Failed to load locale ${lang}`);
+    dictCache[lang] = await res.json();
+  }
+  currentLang = lang;
+  messages = dictCache[lang];
+  document.documentElement.lang = lang;
+  document.title = t('page.title');
+}
+
+function applyStaticTranslations(previousLang = null) {
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
+  });
+  const langBtnText = document.getElementById('btn-lang-text');
+  if (langBtnText) langBtnText.textContent = t('header.langBtn');
+
+  const promptEl = document.getElementById('playground-prompt');
+  if (promptEl && previousLang && dictCache[previousLang]?.['playground.defaultPrompt']) {
+    if (promptEl.value.trim() === dictCache[previousLang]['playground.defaultPrompt'].trim()) {
+      promptEl.value = t('playground.defaultPrompt');
+    }
+  } else if (promptEl && !promptEl.dataset.edited) {
+    promptEl.value = t('playground.defaultPrompt');
+  }
+}
 
 function renderIcons() {
   if (typeof window.renderInlineIcons === 'function') {
@@ -15,15 +70,11 @@ function showToast(message, type = 'success') {
   if (!container) return;
   const toast = document.createElement('div');
   const cls = type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : 'toast-info';
-
   toast.className = `toast-item ${cls} toast-enter`;
   toast.textContent = message;
   container.appendChild(toast);
 
-  requestAnimationFrame(() => {
-    toast.classList.remove('toast-enter');
-  });
-
+  requestAnimationFrame(() => toast.classList.remove('toast-enter'));
   setTimeout(() => {
     toast.classList.add('toast-enter');
     setTimeout(() => toast.remove(), 260);
@@ -41,7 +92,6 @@ function updateConflictBanner(proxyInfo) {
   }
 
   banner.classList.remove('hidden');
-
   const proc = conflict.primary || {};
   const titleEl = document.getElementById('conflict-title');
   const descEl = document.getElementById('conflict-desc');
@@ -50,14 +100,18 @@ function updateConflictBanner(proxyInfo) {
   const switchBtnText = document.getElementById('btn-switch-port-text');
 
   if (conflict.hasLegacyKiroProxy) {
-    titleEl.textContent = `端口 ${conflict.port} 正被旧版 @colin3191/kiro-proxy 占用，导致代理无法启动`;
-    descEl.textContent = '检测到遗留工具仍在后台运行。本工具已完全独立，无需任何外部代理包；您可一键接管端口或切换备用端口。';
+    titleEl.textContent = t('conflict.legacyTitle', { port: conflict.port });
+    descEl.textContent = t('conflict.legacyDesc');
   } else {
-    titleEl.textContent = `端口 ${conflict.port} 已被其他进程占用 (PID ${proc.pid || '未知'})`;
-    descEl.textContent = '由于代理端口被占用，本地反代未就绪。您可一键终止占用进程接管端口，或切换至可用端口。';
+    titleEl.textContent = t('conflict.otherTitle', { port: conflict.port, pid: proc.pid || '?' });
+    descEl.textContent = t('conflict.otherDesc');
   }
 
-  metaEl.textContent = `占用进程: PID=${proc.pid || '?'} | 名称=${proc.name || 'unknown'} | 命令行=${proc.commandLine || 'N/A'}`;
+  metaEl.textContent = t('conflict.procMeta', {
+    pid: proc.pid || '?',
+    name: proc.name || 'unknown',
+    cmd: proc.commandLine || 'N/A',
+  });
 
   if (proxyInfo.legacyAutostart?.exists && legacyBox) {
     legacyBox.classList.remove('hidden');
@@ -66,90 +120,102 @@ function updateConflictBanner(proxyInfo) {
   }
 
   const suggested = conflict.suggestedFreePort || proxyInfo.port + 2;
-  if (switchBtnText) {
-    switchBtnText.textContent = `切换至空闲端口 (${suggested}) 并同步配置`;
+  if (switchBtnText) switchBtnText.textContent = t('conflict.switchBtn', { port: suggested });
+  document.getElementById('btn-switch-free-port')?.setAttribute('data-free-port', String(suggested));
+}
+
+function renderStatusData(data) {
+  if (!data) return;
+  const demoBanner = document.getElementById('demo-mode-banner');
+  if (demoBanner) {
+    if (data.demoMode) demoBanner.classList.remove('hidden');
+    else demoBanner.classList.add('hidden');
   }
-  const switchBtn = document.getElementById('btn-switch-free-port');
-  if (switchBtn) {
-    switchBtn.setAttribute('data-free-port', String(suggested));
+
+  const proxyRunning = !!data.proxy?.running;
+  const dot = document.getElementById('status-dot');
+  const text = document.getElementById('proxy-status-text');
+  const btnToggleText = document.getElementById('btn-toggle-text');
+  const statProxy = document.getElementById('stat-proxy-status');
+
+  if (proxyRunning) {
+    if (dot) dot.className = 'dot dot-green';
+    if (text) text.textContent = t('pill.running', { port: data.proxy.port });
+    if (btnToggleText) btnToggleText.textContent = t('header.stopProxy');
+    if (statProxy) {
+      statProxy.textContent = t('stat.proxyActive');
+      statProxy.className = 'stat-value text-emerald';
+    }
+  } else {
+    const hasConflict = !!data.proxy?.conflict?.occupied;
+    if (dot) dot.className = 'dot dot-red';
+    if (text) text.textContent = hasConflict ? t('pill.conflict', { port: data.proxy.port }) : t('pill.stopped');
+    if (btnToggleText) btnToggleText.textContent = t('header.startProxy');
+    if (statProxy) {
+      statProxy.textContent = hasConflict ? t('stat.proxyConflict') : t('stat.proxyStopped');
+      statProxy.className = 'stat-value text-rose';
+    }
+  }
+
+  updateConflictBanner(data.proxy);
+
+  const portEl = document.getElementById('stat-proxy-port');
+  if (portEl) portEl.textContent = `API: http://127.0.0.1:${data.proxy.port}`;
+
+  if (data.auth) {
+    const authProvider = document.getElementById('stat-auth-provider');
+    if (authProvider) {
+      authProvider.textContent = data.auth.authenticated
+        ? `${data.auth.provider || 'Social'} (${data.auth.authMethod || 'oauth'})`
+        : t('stat.authNotSignedIn');
+      authProvider.className = data.auth.authenticated ? 'stat-value text-emerald' : 'stat-value text-amber';
+    }
+    const expDate = data.auth.expiresAt ? new Date(data.auth.expiresAt).toLocaleTimeString() : 'N/A';
+    const authExpiry = document.getElementById('stat-auth-expiry');
+    if (authExpiry) {
+      authExpiry.textContent = data.auth.demoMode
+        ? t('stat.authDemoExpiry')
+        : data.auth.expiresAt
+          ? t('stat.authExpiry', { time: expDate })
+          : t('stat.authSignHint');
+    }
+  }
+
+  if (data.integration?.claudeDesktop) {
+    const cd = data.integration.claudeDesktop;
+    const deskStatus = document.getElementById('stat-desktop-status');
+    if (deskStatus) {
+      deskStatus.textContent = cd.configured ? t('stat.desktopConfigured') : t('stat.desktopUnconfigured');
+      deskStatus.className = cd.configured ? 'stat-value text-sky' : 'stat-value text-slate-400';
+    }
+    const deskModels = document.getElementById('stat-desktop-models');
+    if (deskModels) deskModels.textContent = t('stat.desktopModels', { count: cd.modelCount });
+  }
+
+  if (data.stats) {
+    const reqEl = document.getElementById('stat-total-requests');
+    if (reqEl) reqEl.textContent = t('stat.usageRequests', { count: data.stats.totalRequests || 0 });
+    const tokEl = document.getElementById('stat-tokens');
+    if (tokEl) {
+      tokEl.textContent = t('stat.usageTokens', {
+        inTokens: data.stats.tokensIn || 0,
+        outTokens: data.stats.tokensOut || 0,
+      });
+    }
+  }
+
+  const footerInfo = document.getElementById('footer-runtime-info');
+  if (footerInfo && data.nodeVersion) {
+    footerInfo.textContent = t('footer.right', { node: data.nodeVersion });
   }
 }
 
-// 1. Fetch & Render Status
 async function refreshStatus() {
   try {
     const res = await fetch('/api/status');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    lastStatusData = data;
-
-    const proxyRunning = !!data.proxy?.running;
-    const dot = document.getElementById('status-dot');
-    const text = document.getElementById('proxy-status-text');
-    const btnToggleText = document.getElementById('btn-toggle-text');
-    const statProxy = document.getElementById('stat-proxy-status');
-
-    if (proxyRunning) {
-      if (dot) dot.className = 'dot dot-green';
-      if (text) text.textContent = `代理运行中 (端口: ${data.proxy.port})`;
-      if (btnToggleText) btnToggleText.textContent = '停止代理';
-      if (statProxy) {
-        statProxy.textContent = '运行中 (Active)';
-        statProxy.className = 'stat-value text-emerald';
-      }
-    } else {
-      if (dot) dot.className = 'dot dot-red';
-      const hasConflict = !!data.proxy?.conflict?.occupied;
-      if (text) text.textContent = hasConflict ? `端口 ${data.proxy.port} 被占用` : '代理已停止';
-      if (btnToggleText) btnToggleText.textContent = '启动代理';
-      if (statProxy) {
-        statProxy.textContent = hasConflict ? '端口冲突 (已停止)' : '已停止 (Stopped)';
-        statProxy.className = 'stat-value text-rose';
-      }
-    }
-
-    updateConflictBanner(data.proxy);
-
-    const portEl = document.getElementById('stat-proxy-port');
-    if (portEl) portEl.textContent = `API: http://127.0.0.1:${data.proxy.port}`;
-
-    if (data.auth) {
-      const authProvider = document.getElementById('stat-auth-provider');
-      if (authProvider) {
-        authProvider.textContent = data.auth.authenticated
-          ? `${data.auth.provider || 'Social'} (${data.auth.authMethod || 'Google'})`
-          : '未登录 Kiro IDE';
-        authProvider.className = data.auth.authenticated ? 'stat-value text-emerald' : 'stat-value text-amber';
-      }
-      const expDate = data.auth.expiresAt ? new Date(data.auth.expiresAt).toLocaleTimeString() : 'N/A';
-      const authExpiry = document.getElementById('stat-auth-expiry');
-      if (authExpiry) {
-        authExpiry.textContent = data.auth.expiresAt ? `到期: ${expDate} (支持自动续期)` : (data.auth.message || '请先登录 Kiro');
-      }
-    }
-
-    if (data.integration?.claudeDesktop) {
-      const cd = data.integration.claudeDesktop;
-      const deskStatus = document.getElementById('stat-desktop-status');
-      if (deskStatus) {
-        deskStatus.textContent = cd.configured ? '已接入 Kiro' : '未接入';
-        deskStatus.className = cd.configured ? 'stat-value text-sky' : 'stat-value text-slate-400';
-      }
-      const deskModels = document.getElementById('stat-desktop-models');
-      if (deskModels) deskModels.textContent = `已载入 ${cd.modelCount} 款可用模型`;
-    }
-
-    if (data.stats) {
-      const reqEl = document.getElementById('stat-total-requests');
-      if (reqEl) reqEl.textContent = `${data.stats.totalRequests || 0} 次请求`;
-      const tokEl = document.getElementById('stat-tokens');
-      if (tokEl) tokEl.textContent = `Tokens 输入/输出: ${data.stats.tokensIn || 0} / ${data.stats.tokensOut || 0}`;
-    }
-
-    const footerInfo = document.getElementById('footer-runtime-info');
-    if (footerInfo && data.nodeVersion) {
-      footerInfo.textContent = `MIT License · Node ${data.nodeVersion} · Anthropic + OpenAI Compatible`;
-    }
+    lastStatusData = await res.json();
+    renderStatusData(lastStatusData);
   } catch (err) {
     console.error('Status query error:', err);
   }
@@ -158,12 +224,8 @@ async function refreshStatus() {
 async function loadSettings() {
   try {
     const res = await fetch('/api/model-settings');
-    if (res.ok) {
-      cachedSettings = await res.json();
-    }
-  } catch (err) {
-    console.warn('Failed to load settings:', err);
-  }
+    if (res.ok) cachedSettings = await res.json();
+  } catch {}
 }
 
 function getConfiguredEffort(model) {
@@ -176,98 +238,101 @@ function getConfiguredEffort(model) {
   );
 }
 
-// 2. Load & Render Model Matrix
-async function loadModels(force = false) {
+function renderModelsGrid() {
   const container = document.getElementById('models-grid');
   const countBadge = document.getElementById('model-count-badge');
   const playgroundSelect = document.getElementById('playground-model');
 
+  if (!cachedModels.length) {
+    if (container) container.innerHTML = `<div class="text-slate-500">${t('matrix.empty')}</div>`;
+    if (countBadge) countBadge.textContent = t('matrix.loadedCount', { count: 0 });
+    return;
+  }
+
+  if (countBadge) countBadge.textContent = t('matrix.loadedCount', { count: cachedModels.length });
+
+  if (playgroundSelect) {
+    const prev = playgroundSelect.value;
+    playgroundSelect.innerHTML = cachedModels
+      .map((m, idx) => {
+        const selected = prev ? m.id === prev : m.isDefault;
+        return `<option value="${m.id}" ${selected ? 'selected' : ''}>#${idx + 1} ${m.name} (${m.contextFormatted}) - ${m.rateMultiplier}x</option>`;
+      })
+      .join('');
+    updatePlaygroundEffort();
+  }
+
+  if (container) {
+    container.innerHTML = cachedModels
+      .map((m, idx) => {
+        const defaultBadge = m.isDefault ? `<span class="tag tag-amber">${t('card.defaultFlagship')}</span>` : '';
+        const contextBadge =
+          m.contextFormatted === '1M'
+            ? `<span class="tag tag-purple font-mono">${t('card.context1M')}</span>`
+            : `<span class="tag tag-slate font-mono">${m.contextFormatted}</span>`;
+        const cacheBadge = m.supportsPromptCaching ? `<span class="tag tag-emerald-soft">${t('card.cached')}</span>` : '';
+        const visionBadge = m.supportsVision ? `<span class="tag tag-sky-soft">${t('card.vision')}</span>` : '';
+
+        const effortBadge = m.effortSchema?.supportsReasoning
+          ? `<button class="effort-trigger-btn btn-effort-trigger font-mono" data-model-id="${m.id}" title="${t('card.effortHintTitle')}">
+               <i data-lucide="sliders"></i>
+               <span>Effort: ${getConfiguredEffort(m)}</span>
+             </button>`
+          : `<span class="tag tag-disabled">${t('card.effortFixed')}</span>`;
+
+        return `
+          <div class="model-card">
+            <div>
+              <div class="model-top">
+                <div class="model-name-wrap">
+                  <span class="model-idx font-mono">#${idx + 1}</span>
+                  <span class="model-name truncate" title="${m.name}">${m.name}</span>
+                </div>
+                <div class="model-badges">${defaultBadge}${contextBadge}</div>
+              </div>
+              <p class="model-desc">${m.description || 'Kiro Runtime AI Model'}</p>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:0.5rem;">
+              <div class="model-effort-row">
+                <span>${t('card.effortLabel')}</span>
+                <div>${effortBadge}</div>
+              </div>
+              <div class="model-bottom font-mono">
+                <span>${t('card.ratePrefix', { rate: m.rateMultiplier })}</span>
+                <div style="display:flex; align-items:center; gap:0.3rem;">
+                  ${cacheBadge}${visionBadge}
+                  <span class="truncate" style="max-width:6rem;">${m.id}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    container.querySelectorAll('.btn-effort-trigger').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openEffortModal(btn.getAttribute('data-model-id'));
+      });
+    });
+  }
+
+  renderIcons();
+}
+
+async function loadModels(force = false) {
+  const container = document.getElementById('models-grid');
+  const countBadge = document.getElementById('model-count-badge');
   try {
     await loadSettings();
     const res = await fetch(`/api/models?force=${force}`);
     const data = await res.json();
-    const models = data.models || [];
-    cachedModels = models;
-
-    if (models.length === 0) {
-      if (container) container.innerHTML = '<div class="text-slate-500">未能获取到可用模型列表</div>';
-      if (countBadge) countBadge.textContent = '0 款';
-      return;
-    }
-
-    if (countBadge) countBadge.textContent = `已载入 ${models.length} 款模型`;
-
-    if (playgroundSelect) {
-      const prev = playgroundSelect.value;
-      playgroundSelect.innerHTML = models
-        .map((m, idx) => {
-          const selected = prev ? m.id === prev : m.isDefault;
-          return `<option value="${m.id}" ${selected ? 'selected' : ''}>#${idx + 1} ${m.name} (${m.contextFormatted}) - ${m.rateMultiplier}x</option>`;
-        })
-        .join('');
-      updatePlaygroundEffort();
-    }
-
-    if (container) {
-      container.innerHTML = models
-        .map((m, idx) => {
-          const defaultBadge = m.isDefault ? '<span class="tag tag-amber">默认旗舰</span>' : '';
-          const contextBadge =
-            m.contextFormatted === '1M'
-              ? '<span class="tag tag-purple font-mono">1M 上下文</span>'
-              : `<span class="tag tag-slate font-mono">${m.contextFormatted}</span>`;
-          const cacheBadge = m.supportsPromptCaching ? '<span class="tag tag-emerald-soft">缓存</span>' : '';
-          const visionBadge = m.supportsVision ? '<span class="tag tag-sky-soft">视觉</span>' : '';
-
-          const effortBadge = m.effortSchema?.supportsReasoning
-            ? `<button class="effort-trigger-btn btn-effort-trigger font-mono" data-model-id="${m.id}" title="点击自定义此模型的思考强度">
-                 <i data-lucide="sliders"></i>
-                 <span>Effort: ${getConfiguredEffort(m)}</span>
-               </button>`
-            : '<span class="tag tag-disabled">无推理控制</span>';
-
-          return `
-            <div class="model-card">
-              <div>
-                <div class="model-top">
-                  <div class="model-name-wrap">
-                    <span class="model-idx font-mono">#${idx + 1}</span>
-                    <span class="model-name truncate" title="${m.name}">${m.name}</span>
-                  </div>
-                  <div class="model-badges">${defaultBadge}${contextBadge}</div>
-                </div>
-                <p class="model-desc">${m.description || 'Kiro Runtime AI 模型'}</p>
-              </div>
-              <div style="display:flex; flex-direction:column; gap:0.5rem;">
-                <div class="model-effort-row">
-                  <span>思考推理:</span>
-                  <div>${effortBadge}</div>
-                </div>
-                <div class="model-bottom font-mono">
-                  <span>倍率: ${m.rateMultiplier}x</span>
-                  <div style="display:flex; align-items:center; gap:0.3rem;">
-                    ${cacheBadge}${visionBadge}
-                    <span class="truncate" style="max-width:6rem;">${m.id}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
-        })
-        .join('');
-
-      container.querySelectorAll('.btn-effort-trigger').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          openEffortModal(btn.getAttribute('data-model-id'));
-        });
-      });
-    }
-
-    renderIcons();
+    cachedModels = data.models || [];
+    renderModelsGrid();
   } catch (err) {
-    if (container) container.innerHTML = `<div class="text-rose">加载模型矩阵失败: ${err.message}</div>`;
-    if (countBadge) countBadge.textContent = '加载失败';
+    if (container) container.innerHTML = `<div class="text-rose">${t('matrix.loadFail', { error: err.message })}</div>`;
+    if (countBadge) countBadge.textContent = 'Error';
   }
 }
 
@@ -281,21 +346,20 @@ function updatePlaygroundEffort() {
   if (model?.effortSchema?.supportsReasoning) {
     const levels = model.effortSchema.allowedLevels || ['low', 'medium', 'high'];
     const currentEffort = getConfiguredEffort(model);
-
     effortSelect.disabled = false;
     effortSelect.innerHTML = levels
       .map(
         (lvl) =>
           `<option value="${lvl}" ${lvl === currentEffort ? 'selected' : ''}>${lvl.toUpperCase()} ${
-            lvl === model.effortSchema.defaultLevel ? '(默认)' : ''
+            lvl === model.effortSchema.defaultLevel ? t('modal.defaultTag') : ''
           }</option>`
       )
       .join('');
-    if (hintEl) hintEl.textContent = `支持 ${levels.length} 级: [${levels.join(', ')}]`;
+    if (hintEl) hintEl.textContent = t('playground.effortSupported', { count: levels.length, levels: levels.join(', ') });
   } else {
     effortSelect.disabled = true;
-    effortSelect.innerHTML = '<option value="">无推理控制 (不支持思考调节)</option>';
-    if (hintEl) hintEl.textContent = '该模型不具备可调推理 Schema';
+    effortSelect.innerHTML = `<option value="">${t('playground.effortNoneOption')}</option>`;
+    if (hintEl) hintEl.textContent = t('playground.effortUnsupported');
   }
 }
 
@@ -306,16 +370,15 @@ function openEffortModal(highlightModelId = null) {
 
   list.innerHTML = cachedModels
     .map((m, idx) => {
-      const isReasoning = m.effortSchema?.supportsReasoning;
-      if (!isReasoning) {
+      if (!m.effortSchema?.supportsReasoning) {
         return `
           <div class="effort-row-card opacity-50">
             <div style="display:flex; align-items:center; gap:0.5rem;">
               <span class="font-mono text-slate-500" style="font-size:0.75rem;">#${idx + 1}</span>
-              <span style="font-weight:600; font-size:0.85rem; color:#94a3b8;">${m.name}</span>
+              <span style="font-weight:600; font-size:0.85rem;">${m.name}</span>
               <span class="font-mono text-slate-500" style="font-size:0.68rem;">${m.id}</span>
             </div>
-            <span class="font-mono text-slate-500" style="font-size:0.72rem;">固定/不支持推理控制</span>
+            <span class="font-mono text-slate-500" style="font-size:0.72rem;">${t('modal.fixedLabel')}</span>
           </div>
         `;
       }
@@ -329,12 +392,11 @@ function openEffortModal(highlightModelId = null) {
           <div>
             <div style="display:flex; align-items:center; gap:0.5rem;">
               <span class="font-mono text-purple" style="font-size:0.75rem;">#${idx + 1}</span>
-              <span style="font-weight:700; font-size:0.875rem; color:#fff;">${m.name}</span>
+              <span style="font-weight:700; font-size:0.875rem;">${m.name}</span>
               <span class="tag tag-slate font-mono">${m.contextFormatted}</span>
             </div>
             <div class="text-slate-400" style="font-size:0.7rem; margin-top:0.2rem;">
-              Schema 字段: <span class="font-mono text-slate-300">${m.effortSchema.fieldName || 'reasoning.effort'}</span>
-              · 默认: <span class="font-mono text-purple">${m.effortSchema.defaultLevel}</span>
+              ${t('modal.schemaInfo', { field: m.effortSchema.fieldName || 'reasoning.effort', level: m.effortSchema.defaultLevel })}
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:0.5rem;">
@@ -343,12 +405,12 @@ function openEffortModal(highlightModelId = null) {
                 .map(
                   (lvl) =>
                     `<option value="${lvl}" ${lvl === currentVal ? 'selected' : ''}>${lvl.toUpperCase()} ${
-                      lvl === m.effortSchema.defaultLevel ? '(默认)' : ''
+                      lvl === m.effortSchema.defaultLevel ? t('modal.defaultTag') : ''
                     }</option>`
                 )
                 .join('')}
             </select>
-            <button type="button" class="btn btn-slate btn-sm btn-reset-single-effort" data-model-id="${m.id}" data-default-val="${m.effortSchema.defaultLevel}">重置</button>
+            <button type="button" class="btn btn-slate btn-sm btn-reset-single-effort" data-model-id="${m.id}" data-default-val="${m.effortSchema.defaultLevel}">${t('modal.resetBtn')}</button>
           </div>
         </div>
       `;
@@ -399,15 +461,15 @@ async function saveEffortSettings() {
     });
     const data = await res.json();
     if (!res.ok || !data.success) {
-      showToast(`保存失败: ${data.error || `HTTP ${res.status}`}`, 'error');
+      showToast(t('toast.effortSaveFail', { error: data.error || `HTTP ${res.status}` }), 'error');
       return;
     }
     cachedSettings = data.settings;
-    showToast('🎉 模型思考强度 (Effort) 配置已保存！', 'success');
+    showToast(t('toast.effortSaved'), 'success');
     closeEffortModal();
     loadModels(false);
   } catch (err) {
-    showToast(`保存异常: ${err.message}`, 'error');
+    showToast(t('toast.effortSaveFail', { error: err.message }), 'error');
   }
 }
 
@@ -418,7 +480,7 @@ async function refreshLogs() {
     const res = await fetch('/api/logs');
     const logs = await res.json();
     if (!logs?.length) {
-      container.innerHTML = '<div class="text-slate-500" style="font-size:0.75rem;">暂无转发日志，发送请求后将实时呈现...</div>';
+      container.innerHTML = `<div class="text-slate-500" style="font-size:0.75rem;">${t('logs.empty')}</div>`;
       return;
     }
     container.innerHTML = logs
@@ -452,25 +514,44 @@ async function startProxyWithOptions(payload = {}) {
     });
     const data = await res.json();
     if (!res.ok || !data.success) {
-      showToast(`启动代理失败: ${data.error || `HTTP ${res.status}`}`, 'error');
+      showToast(t('toast.startFail', { error: data.error || `HTTP ${res.status}` }), 'error');
       await refreshStatus();
       return false;
     }
-    const extra = data.autostartRemoved?.removed ? '，并已清理旧版开机自启项' : '';
-    showToast(`✅ 代理已在端口 ${data.port} 成功启动${extra}！`, 'success');
+    showToast(t('toast.startSuccess', { port: data.port }), 'success');
     await refreshStatus();
     return true;
   } catch (err) {
-    showToast(`启动代理异常: ${err.message}`, 'error');
+    showToast(t('toast.startFail', { error: err.message }), 'error');
     return false;
   }
 }
 
+async function switchLanguage(nextLang) {
+  const prevLang = currentLang;
+  localStorage.setItem('kcb_lang', nextLang);
+  await loadLocale(nextLang);
+  applyStaticTranslations(prevLang);
+  renderStatusData(lastStatusData);
+  renderModelsGrid();
+  refreshLogs();
+  renderIcons();
+}
+
 function setupEvents() {
+  document.getElementById('btn-lang-toggle')?.addEventListener('click', () => {
+    const next = currentLang === 'en' ? 'zh-CN' : 'en';
+    switchLanguage(next);
+  });
+
+  document.getElementById('playground-prompt')?.addEventListener('input', (e) => {
+    e.target.dataset.edited = '1';
+  });
+
   document.getElementById('btn-live-fetch')?.addEventListener('click', async () => {
     const btn = document.getElementById('btn-live-fetch');
     btn.disabled = true;
-    showToast('🔄 正在从 Kiro IDE 实时拉取最新模型...', 'info');
+    showToast(t('toast.fetchingLive'), 'info');
     try {
       const res = await fetch('/api/models/refresh', {
         method: 'POST',
@@ -479,14 +560,14 @@ function setupEvents() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showToast(`拉取失败: ${data.error || `HTTP ${res.status}`}`, 'error');
+        showToast(t('toast.fetchFail', { error: data.error || `HTTP ${res.status}` }), 'error');
       } else {
-        showToast(`🎉 成功刷新 ${data.modelCount} 款模型并同步至 Claude Desktop！`, 'success');
+        showToast(t('toast.fetchSuccess', { count: data.modelCount }), 'success');
         await loadModels(true);
         refreshStatus();
       }
     } catch (err) {
-      showToast(`请求异常: ${err.message}`, 'error');
+      showToast(t('toast.fetchFail', { error: err.message }), 'error');
     } finally {
       btn.disabled = false;
     }
@@ -501,7 +582,7 @@ function setupEvents() {
     const btn = document.getElementById('btn-takeover-port');
     btn.disabled = true;
     const disableLegacyAutostart = !!document.getElementById('chk-disable-legacy-autostart')?.checked;
-    showToast('正在释放占用进程并启动代理...', 'info');
+    showToast(t('toast.takingOver'), 'info');
     await startProxyWithOptions({ takeover: true, disableLegacyAutostart });
     btn.disabled = false;
   });
@@ -510,7 +591,7 @@ function setupEvents() {
     const btn = document.getElementById('btn-switch-free-port');
     const port = Number(btn.getAttribute('data-free-port') || 3458);
     btn.disabled = true;
-    showToast(`正在切换代理端口至 ${port} 并同步客户端配置...`, 'info');
+    showToast(t('toast.switchingPort', { port }), 'info');
     await startProxyWithOptions({ port });
     btn.disabled = false;
   });
@@ -520,37 +601,36 @@ function setupEvents() {
       const res = await fetch('/api/create-shortcuts', { method: 'POST' });
       const data = await res.json();
       if (res.ok && data.success) {
-        showToast(`✅ 已生成可选桌面快捷方式: ${data.created.join(', ')}`, 'success');
+        showToast(t('toast.shortcutsOk', { items: data.created.join(', ') }), 'success');
       } else {
-        showToast(`提示: ${data.reason || data.error || '当前系统不支持'}`, 'error');
+        showToast(t('toast.shortcutsFail', { error: data.reason || data.error || 'Unsupported platform' }), 'error');
       }
     } catch (err) {
-      showToast(`生成失败: ${err.message}`, 'error');
+      showToast(t('toast.shortcutsFail', { error: err.message }), 'error');
     }
   });
 
   document.getElementById('btn-switch-kiro')?.addEventListener('click', async () => {
     const btn = document.getElementById('btn-switch-kiro');
     btn.disabled = true;
-    showToast('正在执行全量切换 (Desktop UI + Code + CC Switch)...', 'info');
+    showToast(t('toast.switchingKiro'), 'info');
     try {
       const res = await fetch('/api/switch-kiro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ lang: currentLang }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        const count = data.desktop?.modelCount || '全量';
-        showToast(`🎉 成功接入 Kiro 模式！全部 ${count} 款模型已同步至 Claude Desktop！`, 'success');
+        showToast(t('toast.switchSuccess', { count: data.desktop?.modelCount || 0 }), 'success');
         refreshStatus();
         loadModels(true);
       } else {
-        showToast(`切换失败: ${data.error || `HTTP ${res.status}`}`, 'error');
+        showToast(t('toast.switchFail', { error: data.error || `HTTP ${res.status}` }), 'error');
         refreshStatus();
       }
     } catch (err) {
-      showToast(`请求异常: ${err.message}`, 'error');
+      showToast(t('toast.switchFail', { error: err.message }), 'error');
     } finally {
       btn.disabled = false;
     }
@@ -559,56 +639,56 @@ function setupEvents() {
   document.getElementById('btn-restore-original')?.addEventListener('click', async () => {
     const btn = document.getElementById('btn-restore-original');
     btn.disabled = true;
-    showToast('正在还原配置并停止代理...', 'info');
+    showToast(t('toast.restoring'), 'info');
     try {
       const res = await fetch('/api/restore-original', { method: 'POST' });
       const data = await res.json();
       if (res.ok && data.success) {
-        showToast('✨ 已彻底还原初始配置，代理已安全停止！', 'success');
+        showToast(t('toast.restoreSuccess'), 'success');
         refreshStatus();
       } else {
-        showToast(`还原失败: ${data.error || `HTTP ${res.status}`}`, 'error');
+        showToast(t('toast.restoreFail', { error: data.error || `HTTP ${res.status}` }), 'error');
       }
     } catch (err) {
-      showToast(`请求异常: ${err.message}`, 'error');
+      showToast(t('toast.restoreFail', { error: err.message }), 'error');
     } finally {
       btn.disabled = false;
     }
   });
 
   document.getElementById('btn-sync-models')?.addEventListener('click', async () => {
-    showToast('正在向 Claude Desktop 注入全量模型 (严格 A-Z 排序)...', 'info');
+    showToast(t('toast.syncingModels'), 'info');
     try {
-      const res = await fetch('/api/sync-models', { method: 'POST' });
+      const res = await fetch('/api/sync-models', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lang: currentLang }),
+      });
       const data = await res.json();
       if (res.ok && data.success) {
-        showToast(`✅ 已成功将 ${data.modelCount} 款模型全量注册到 Claude Desktop！`, 'success');
+        showToast(t('toast.syncSuccess', { count: data.modelCount }), 'success');
         refreshStatus();
       } else {
-        showToast(`同步失败: ${data.error || `HTTP ${res.status}`}`, 'error');
+        showToast(t('toast.syncFail', { error: data.error || `HTTP ${res.status}` }), 'error');
       }
     } catch (err) {
-      showToast(`同步异常: ${err.message}`, 'error');
+      showToast(t('toast.syncFail', { error: err.message }), 'error');
     }
   });
 
   document.getElementById('btn-toggle-proxy')?.addEventListener('click', async () => {
-    const text = document.getElementById('btn-toggle-text')?.textContent || '';
-    if (text.includes('启动')) {
+    if (!lastStatusData?.proxy?.running) {
       await startProxyWithOptions({});
       return;
     }
     try {
       const res = await fetch('/api/stop-proxy', { method: 'POST' });
       const data = await res.json();
-      if (res.ok && data.success) {
-        showToast('代理已停止', 'success');
-      } else {
-        showToast(`停止失败: ${data.error || `HTTP ${res.status}`}`, 'error');
-      }
+      if (res.ok && data.success) showToast(t('toast.stopSuccess'), 'success');
+      else showToast(t('toast.stopFail', { error: data.error || `HTTP ${res.status}` }), 'error');
       refreshStatus();
     } catch (err) {
-      showToast(`操作异常: ${err.message}`, 'error');
+      showToast(t('toast.stopFail', { error: err.message }), 'error');
     }
   });
 
@@ -624,7 +704,7 @@ function setupEvents() {
 
     if (!prompt.trim()) return;
     btn.disabled = true;
-    if (resultBox) resultBox.textContent = `正在向 Kiro Runtime 发送请求 (模型: ${model}, Effort: ${effort || 'N/A'})...`;
+    if (resultBox) resultBox.textContent = t('playground.sending', { model, effort: effort || 'N/A' });
 
     try {
       const payload = { model, prompt };
@@ -636,15 +716,15 @@ function setupEvents() {
       });
       const data = await res.json();
       if (!res.ok || data.error) {
-        if (resultBox) resultBox.textContent = `[错误] ${data.error?.message || JSON.stringify(data.error || data)}`;
-        showToast('测试请求失败，请查看返回结果', 'error');
+        if (resultBox) resultBox.textContent = `[Error] ${data.error?.message || JSON.stringify(data.error || data)}`;
+        showToast(t('toast.testFail'), 'error');
       } else {
         const reply = data.content?.[0]?.text || JSON.stringify(data.content, null, 2);
         if (resultBox) resultBox.textContent = reply;
-        showToast('测试请求成功响应！', 'success');
+        showToast(t('toast.testOk'), 'success');
       }
     } catch (err) {
-      if (resultBox) resultBox.textContent = `[网络异常] ${err.message}`;
+      if (resultBox) resultBox.textContent = `[Network Error] ${err.message}`;
     } finally {
       btn.disabled = false;
       refreshLogs();
@@ -655,12 +735,14 @@ function setupEvents() {
   document.getElementById('btn-refresh-logs')?.addEventListener('click', refreshLogs);
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadLocale(resolveInitialLang());
+  applyStaticTranslations();
   renderIcons();
   setupEvents();
-  refreshStatus();
-  loadModels();
-  refreshLogs();
+  await refreshStatus();
+  await loadModels();
+  await refreshLogs();
 
   setInterval(() => {
     refreshStatus();

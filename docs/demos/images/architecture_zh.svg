@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 700" width="1280" height="700" role="img" aria-label="Kiro-Claude-Bridge 系统架构图">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111b2e"/>
+    </linearGradient>
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: Inter, 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif; }
+  </style>
+
+  <!-- Background Frame -->
+  <rect width="1280" height="700" rx="16" fill="url(#bg-grad)"/>
+  <rect x="16" y="16" width="1248" height="668" rx="12" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="44" y="54" font-size="22" font-weight="800" fill="#f8fafc">Kiro-Claude-Bridge v4.1.0 — 零依赖独立桥接架构</text>
+  <text x="44" y="78" font-size="13.5" fill="#94a3b8">零第三方 npm 依赖 • 纯回环 127.0.0.1 网关 • 中英文实时切换看板与零登录评测沙盒</text>
+  <rect x="1014" y="34" width="222" height="32" rx="16" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.5"/>
+  <text x="1125" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#34d399">Node.js &gt;= 20 原生 ESM</text>
+
+  <!-- Column Headers -->
+  <text x="44" y="114" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#38bdf8">1. 本地 AI 客户端</text>
+  <text x="454" y="114" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#a78bfa">2. 桥接网关与 Web 看板</text>
+  <text x="896" y="114" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#34d399">3. 原生 Kiro 运行时 / 沙盒</text>
+
+  <!-- Column 1: Clients (x=44, w=320) -->
+  
+    <g>
+      <rect x="44" y="128" width="320" height="126" rx="12" fill="#162033" stroke="#2b3e5c" stroke-width="1.5"/>
+      <rect x="44" y="128" width="5" height="126" rx="3" fill="#38bdf8"/>
+      <text x="62" y="158" font-size="14" font-weight="700" fill="#f8fafc">Claude Desktop 桌面端</text>
+      <rect x="264" y="141" width="86" height="22" rx="11" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1"/>
+       <text x="307" y="156" text-anchor="middle" font-size="10.5" font-weight="700" fill="#38bdf8">cEt Bypass</text>
+      <text x="62" y="186" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#cbd5e1">可逆 claude-kiro-* 合规模型映射</text>
+      <text x="62" y="207" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">COMPLIANT_NAME_MAP 绕过 cEt 过滤正则</text>
+      <text x="62" y="228" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">写入前自动保存 .backups/ 快照，随时还原</text>
+    </g>
+  
+
+  
+    <g>
+      <rect x="44" y="274" width="320" height="126" rx="12" fill="#162033" stroke="#2b3e5c" stroke-width="1.5"/>
+      <rect x="44" y="274" width="5" height="126" rx="3" fill="#38bdf8"/>
+      <text x="62" y="304" font-size="14" font-weight="700" fill="#f8fafc">Claude Code CLI 终端</text>
+      <rect x="280" y="287" width="70" height="22" rx="11" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1"/>
+       <text x="315" y="302" text-anchor="middle" font-size="10.5" font-weight="700" fill="#38bdf8">CLI</text>
+      <text x="62" y="332" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#cbd5e1">ANTHROPIC_BASE_URL=127.0.0.1:3456</text>
+      <text x="62" y="353" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">原生支持 Claude Opus/Sonnet/Haiku 5.5</text>
+      <text x="62" y="374" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">一键恢复原始环境：npm run restore</text>
+    </g>
+  
+
+  
+    <g>
+      <rect x="44" y="420" width="320" height="126" rx="12" fill="#162033" stroke="#2b3e5c" stroke-width="1.5"/>
+      <rect x="44" y="420" width="5" height="126" rx="3" fill="#38bdf8"/>
+      <text x="62" y="450" font-size="14" font-weight="700" fill="#f8fafc">OpenAI 与第三方客户端</text>
+      <rect x="264" y="433" width="86" height="22" rx="11" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1"/>
+       <text x="307" y="448" text-anchor="middle" font-size="10.5" font-weight="700" fill="#38bdf8">OpenAI SDK</text>
+      <text x="62" y="478" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#cbd5e1">/v1/chat/completions 与 /v1/responses</text>
+      <text x="62" y="499" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#94a3b8">/v1/messages 与 /v1/messages/count_tokens</text>
+      <text x="62" y="520" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#94a3b8">/v1/models（严格按 A-Z 字母序排列）</text>
+    </g>
+  
+
+  <!-- Column 2: Bridge Gateway Container (x=444..816) -->
+  <rect x="444" y="128" width="372" height="418" rx="14" fill="#131c31" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+  
+    <g>
+      <rect x="460" y="144" width="340" height="120" rx="12" fill="#162033" stroke="#2b3e5c" stroke-width="1.5"/>
+      <rect x="460" y="144" width="5" height="120" rx="3" fill="#a78bfa"/>
+      <text x="478" y="174" font-size="14" font-weight="700" fill="#f8fafc">多协议代理网关服务器</text>
+      <rect x="716" y="157" width="70" height="22" rx="11" fill="#a78bfa" fill-opacity="0.16" stroke="#a78bfa" stroke-opacity="0.55" stroke-width="1"/>
+       <text x="751" y="172" text-anchor="middle" font-size="10.5" font-weight="700" fill="#a78bfa">:3456</text>
+      <text x="478" y="202" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#cbd5e1">src/proxy/server.js (127.0.0.1:3456)</text>
+      <text x="478" y="223" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">单模型推理深度持久化与 SSE 流式转换</text>
+      <text x="478" y="244" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">日志脱敏防护，返回规范化错误 JSON</text>
+    </g>
+  
+  
+    <g>
+      <rect x="460" y="280" width="340" height="120" rx="12" fill="#162033" stroke="#2b3e5c" stroke-width="1.5"/>
+      <rect x="460" y="280" width="5" height="120" rx="3" fill="#fbbf24"/>
+      <text x="478" y="310" font-size="14" font-weight="700" fill="#f8fafc">动态模型路由与目录</text>
+      <rect x="700" y="293" width="86" height="22" rx="11" fill="#fbbf24" fill-opacity="0.16" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1"/>
+       <text x="743" y="308" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fbbf24">A-Z + Live</text>
+      <text x="478" y="338" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#cbd5e1">src/proxy/model-router.js + catalog.js</text>
+      <text x="478" y="359" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">自动感知 Kiro 账号权限分层与模型轮换</text>
+      <text x="478" y="380" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">保留原始模型推理深度元数据与别名</text>
+    </g>
+  
+  
+    <g>
+      <rect x="460" y="414" width="340" height="116" rx="12" fill="#162033" stroke="#2b3e5c" stroke-width="1.5"/>
+      <rect x="460" y="414" width="5" height="116" rx="3" fill="#38bdf8"/>
+      <text x="478" y="444" font-size="14" font-weight="700" fill="#f8fafc">零外部 CDN 双语看板</text>
+      <rect x="714" y="427" width="72" height="22" rx="11" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1"/>
+       <text x="750" y="442" text-anchor="middle" font-size="10.5" font-weight="700" fill="#38bdf8">:3457 UI</text>
+      <text x="478" y="472" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#cbd5e1">src/web/web-server.js (127.0.0.1:3457)</text>
+      <text x="478" y="493" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">默认英文 + 一键 EN/中文 切换与对话调试台</text>
+      <text x="478" y="514" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">端口占用冲突优雅接管 • 严禁系统开机自启</text>
+    </g>
+  
+
+  <!-- Column 3: Native Kiro Runtime vs Sandbox Demo (x=896, w=340) -->
+  
+    <g>
+      <rect x="896" y="128" width="340" height="128" rx="12" fill="#162033" stroke="#2b3e5c" stroke-width="1.5"/>
+      <rect x="896" y="128" width="5" height="128" rx="3" fill="#34d399"/>
+      <text x="914" y="158" font-size="14" font-weight="700" fill="#f8fafc">原生 Kiro OAuth 鉴权</text>
+      <rect x="1115" y="141" width="107" height="22" rx="11" fill="#34d399" fill-opacity="0.16" stroke="#34d399" stroke-opacity="0.55" stroke-width="1"/>
+       <text x="1168.5" y="156" text-anchor="middle" font-size="10.5" font-weight="700" fill="#34d399">OIDC / Social</text>
+      <text x="914" y="186" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#cbd5e1">src/kiro/auth.js -&gt; kiro-auth-token.json</text>
+      <text x="914" y="207" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">自动续期 AWS SSO OIDC / Social 登录态</text>
+      <text x="914" y="228" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">界面与诊断接口永不回显真实令牌</text>
+    </g>
+  
+  
+    <g>
+      <rect x="896" y="276" width="340" height="128" rx="12" fill="#162033" stroke="#2b3e5c" stroke-width="1.5"/>
+      <rect x="896" y="276" width="5" height="128" rx="3" fill="#34d399"/>
+      <text x="914" y="306" font-size="14" font-weight="700" fill="#f8fafc">AWS Q 二进制流引擎</text>
+      <rect x="1129" y="289" width="93" height="22" rx="11" fill="#34d399" fill-opacity="0.16" stroke="#34d399" stroke-opacity="0.55" stroke-width="1"/>
+       <text x="1175.5" y="304" text-anchor="middle" font-size="10.5" font-weight="700" fill="#34d399">EventStream</text>
+      <text x="914" y="334" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#cbd5e1">src/kiro/runtime.js -&gt; Q Developer HTTPS</text>
+      <text x="914" y="355" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">内置原生二进制帧解析器（彻底摆脱外部依赖）</text>
+      <text x="914" y="376" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">完整翻译实时流式文本与上下文响应</text>
+    </g>
+  
+  
+    <g>
+      <rect x="896" y="422" width="340" height="124" rx="12" fill="#162033" stroke="#2b3e5c" stroke-width="1.5"/>
+      <rect x="896" y="422" width="5" height="124" rx="3" fill="#fbbf24"/>
+      <text x="914" y="452" font-size="14" font-weight="700" fill="#f8fafc">零登录裁判演示沙盒</text>
+      <rect x="1152" y="435" width="70" height="22" rx="11" fill="#fbbf24" fill-opacity="0.16" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1"/>
+       <text x="1187" y="450" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fbbf24">--demo</text>
+      <text x="914" y="480" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#cbd5e1">src/kiro/demo-mode.js (--demo / npm run demo)</text>
+      <text x="914" y="501" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">无需登录即完整展示 20 个模型与流式对话测试</text>
+      <text x="914" y="522" font-size="12" font-family="Inter, Segoe UI, Microsoft YaHei, sans-serif" fill="#94a3b8">只读保护锁禁止在演示中改写宿主配置</text>
+    </g>
+  
+
+  <!-- Footer Banner: Security & Contest Guarantees -->
+  <rect x="44" y="570" width="1192" height="84" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="64" y="598" font-size="13.5" font-weight="700" fill="#f8fafc">安全性、跨平台可移植性与 Kiro 2026 工程保障</text>
+  <text x="64" y="623" font-size="12.5" fill="#94a3b8">• 零第三方 npm 运行依赖  • 仅绑定 127.0.0.1 本地回环  • 严禁向 Windows 启动目录 / 注册表写入自启</text>
+  <text x="64" y="643" font-size="12.5" fill="#94a3b8">• 纯 ASCII + CRLF 批处理脚本  • 严格键名对齐的中英文双语 UI（深浅双主题 WCAG &gt;= 4.5）  • 附带 SHA256SUMS.txt 校验发行包</text>
+
+  <!-- Orthogonal Bus Connectors (Col 1 -> Col 2 Proxy :3456) -->
+  
+    <g>
+      <path d="M 364 191 H 458" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-sky)"/>
+      <rect x="364.4" y="159" width="79.19999999999999" height="21" rx="6" fill="#0b1120" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1"/>
+                <text x="404" y="173" text-anchor="middle" font-size="10.5" font-weight="700" fill="#38bdf8">127.0.0.1</text>
+    </g>
+  
+  
+    <g>
+      <path d="M 364 337 H 404 V 210 H 458" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-sky)"/>
+      
+    </g>
+  
+  
+    <g>
+      <path d="M 364 483 H 404 V 228 H 458" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-sky)"/>
+      
+    </g>
+  
+
+  <!-- Proxy -> Model Router -->
+  
+    <g>
+      <path d="M 630 264 V 278" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-amber)"/>
+      
+    </g>
+  
+
+  <!-- Col 2 -> Col 3 Connectors -->
+  
+    <g>
+      <path d="M 800 192 H 894" fill="none" stroke="#34d399" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-green)"/>
+      <rect x="818" y="161" width="76" height="21" rx="6" fill="#0b1120" stroke="#34d399" stroke-opacity="0.5" stroke-width="1"/>
+                <text x="856" y="175" text-anchor="middle" font-size="10.5" font-weight="700" fill="#34d399">Auth</text>
+    </g>
+  
+  
+    <g>
+      <path d="M 800 340 H 894" fill="none" stroke="#34d399" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-green)"/>
+      <rect x="813" y="307" width="86" height="21" rx="6" fill="#0b1120" stroke="#34d399" stroke-opacity="0.5" stroke-width="1"/>
+                <text x="856" y="321" text-anchor="middle" font-size="10.5" font-weight="700" fill="#34d399">TLS Stream</text>
+    </g>
+  
+  
+    <g>
+      <path d="M 800 368 H 848 V 484 H 894" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow-amber)"/>
+      <rect x="813" y="451" width="86" height="21" rx="6" fill="#0b1120" stroke="#fbbf24" stroke-opacity="0.5" stroke-width="1"/>
+                <text x="856" y="465" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fbbf24">Demo Route</text>
+    </g>
+  
+</svg>

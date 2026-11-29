@@ -5,7 +5,11 @@ import { getNormalizedModelList } from '../kiro/catalog.js';
 import { COMPLIANT_NAME_MAP } from '../proxy/model-router.js';
 
 export async function syncClaudeDesktopModels(options = {}) {
-  const { customModels = null, proxyUrl = `http://127.0.0.1:${CONFIG.PROXY_PORT}` } = options;
+  const {
+    customModels = null,
+    proxyUrl = `http://127.0.0.1:${CONFIG.PROXY_PORT}`,
+    lang = process.env.KIRO_LANG || 'en',
+  } = options;
   const configPath = CONFIG.PATHS.CLAUDE_DESKTOP_CONFIG;
   const configDir = path.dirname(configPath);
 
@@ -13,12 +17,13 @@ export async function syncClaudeDesktopModels(options = {}) {
 
   const catalog = await getNormalizedModelList();
   const modelsToSync = customModels || catalog.models;
+  const isZh = lang.toLowerCase().startsWith('zh');
 
   // Build inferenceModels array using cEt-compliant identifiers that Claude Desktop will NOT strip
   const inferenceModels = modelsToSync.map((m) => {
     let label = `${m.name} (${m.contextFormatted})`;
-    if (m.isDefault) label += ' ★默认旗舰';
-    if (m.supportsPromptCaching) label += ' ⚡缓存';
+    if (m.isDefault) label += isZh ? ' ★默认旗舰' : ' ★Default';
+    if (m.supportsPromptCaching) label += isZh ? ' ⚡缓存' : ' ⚡Cached';
 
     const compliantName =
       COMPLIANT_NAME_MAP[m.id] ||

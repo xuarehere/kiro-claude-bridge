@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import os from 'node:os';
 import { CONFIG } from '../config.js';
+import { isDemoMode, generateDemoStream } from './demo-mode.js';
 
 function parseHeaders(frame, start, length) {
   const end = start + length;
@@ -235,6 +236,11 @@ export async function* chatStream(
   accessToken,
   { messages, system, tools, profileArn, modelId, additionalModelRequestFields, signal }
 ) {
+  if (isDemoMode()) {
+    yield* generateDemoStream({ modelId, messages, additionalModelRequestFields });
+    return;
+  }
+
   const endpoint = `${CONFIG.KIRO_RUNTIME_ENDPOINT}/generateAssistantResponse`;
   const conversationReq = buildConversationRequest(messages, { modelId, system, tools });
 

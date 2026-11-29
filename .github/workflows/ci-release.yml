@@ -23,6 +23,26 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - name: Run zero-dependency tests
         run: npm test
+      - name: Verify EN/zh-CN i18n parity & Windows batch hygiene
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const en = JSON.parse(fs.readFileSync('src/web/static/i18n/en.json', 'utf8'));
+            const zh = JSON.parse(fs.readFileSync('src/web/static/i18n/zh-CN.json', 'utf8'));
+            const enKeys = Object.keys(en).sort();
+            const zhKeys = Object.keys(zh).sort();
+            if (JSON.stringify(enKeys) !== JSON.stringify(zhKeys)) throw new Error('i18n key mismatch');
+            for (const f of ['scripts/start-web.bat','scripts/stop-all.bat','scripts/restore-original.bat']) {
+              const buf = fs.readFileSync(f);
+              if ([...buf].some(b => b > 127)) throw new Error('Non-ASCII in ' + f);
+              if (!buf.toString().includes('\r\n')) throw new Error('Missing CRLF in ' + f);
+            }
+            console.log('[CI] Verified ' + enKeys.length + ' bilingual keys and batch ASCII/CRLF hygiene.');
+          "
+      - name: Smoke-test read-only Kiro diagnostic CLI (--demo)
+        run: |
+          node scripts/kiro-diag.js status --demo
+          node scripts/kiro-diag.js route claude-opus-5.5 --demo
 
   package-release:
     needs: test
@@ -35,11 +55,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Build Source & Windows Portable ZIPs
+      - name: Build Source, Tarball & Windows Portable ZIPs + SHA256SUMS.txt
         run: npm run pack
+      - name: Verify SHA256SUMS.txt against generated archives
+        shell: pwsh
+        run: |
+          Push-Location dist
+          Get-Content SHA256SUMS.txt | ForEach-Object {
+            $parts = $_ -split '  '
+            $expected = $parts[0]
+            $file = $parts[1]
+            $actual = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($expected -ne $actual) { throw "Checksum mismatch for $file" }
+            Write-Host "[OK] Verified $file ($actual)"
+          }
+          Pop-Location
       - name: Upload GitHub Release Assets
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.zip
+          files: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
           fail_on_unmatched_files: false

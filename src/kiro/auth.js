@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { CONFIG } from '../config.js';
+import { isDemoMode, getDemoAuthStatus, getDemoTokenData } from './demo-mode.js';
 
 const SOCIAL_REFRESH_URL = 'https://prod.us-east-1.auth.desktop.kiro.dev/refreshToken';
 const REFRESH_BUFFER_MS = 5 * 60 * 1000;
@@ -104,6 +105,10 @@ async function refreshIdCToken(tokenData) {
 }
 
 export async function getAccessToken() {
+  if (isDemoMode()) {
+    return getDemoTokenData();
+  }
+
   if (cachedToken && !isTokenExpired(cachedToken)) {
     return cachedToken;
   }
@@ -155,6 +160,10 @@ export async function getAccessToken() {
 }
 
 export function getAuthStatus() {
+  if (isDemoMode()) {
+    return getDemoAuthStatus();
+  }
+
   const token = readKiroToken();
   if (!token) {
     return {

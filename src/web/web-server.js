@@ -4,6 +4,7 @@ import { createHttpApp, jsonBodyParser, serveStatic } from '../utils/http-app.js
 import { CONFIG, updateConfiguredPorts } from '../config.js';
 import { getAuthStatus, getAccessToken } from '../kiro/auth.js';
 import { getNormalizedModelList, refreshModelCatalog } from '../kiro/catalog.js';
+import { isDemoMode } from '../kiro/demo-mode.js';
 import {
   startProxyServer,
   stopProxyServer,
@@ -61,10 +62,12 @@ export function createWebApp() {
 
       res.json({
         app: 'kiro-claude-bridge',
-        version: '4.0.0',
+        version: '4.1.0',
         platform: process.platform,
         nodeVersion: process.version,
         zeroDependency: true,
+        demoMode: isDemoMode(),
+        defaultLang: process.env.KIRO_LANG || 'en',
         autoStartEnabled: false, // Strictly prohibited by design
         proxy: {
           running,
@@ -114,9 +117,12 @@ export function createWebApp() {
     try {
       const force = req.body?.force !== false;
       const catalog = await refreshModelCatalog(force);
-      const desktopRes = await syncClaudeDesktopModels();
+      const desktopRes = isDemoMode()
+        ? { success: true, demoSimulated: true, modelCount: catalog.models.length }
+        : await syncClaudeDesktopModels();
       res.json({
         success: true,
+        demoSimulated: isDemoMode(),
         modelCount: catalog.models.length,
         models: catalog.models,
         desktop: desktopRes,
@@ -148,6 +154,15 @@ export function createWebApp() {
   // POST /api/sync-models
   app.post('/api/sync-models', async (_req, res) => {
     try {
+      if (isDemoMode()) {
+        const catalog = await getNormalizedModelList();
+        return res.json({
+          success: true,
+          demoSimulated: true,
+          modelCount: catalog.models.length,
+          message: 'Demo mode: skipped writing host Claude Desktop config.',
+        });
+      }
       ensureInitialBackups();
       const result = await syncClaudeDesktopModels();
       await syncCCSwitchToKiro();
@@ -160,8 +175,6 @@ export function createWebApp() {
   // POST /api/switch-kiro
   app.post('/api/switch-kiro', async (req, res) => {
     try {
-      ensureInitialBackups();
-
       if (!isProxyRunning()) {
         if (req.body?.takeover) {
           await freePort(CONFIG.PROXY_PORT);
@@ -174,7 +187,7 @@ export function createWebApp() {
             return res.status(409).json({
               success: false,
               code: 'EADDRINUSE',
-              error: `端口 ${CONFIG.PROXY_PORT} 被其他进程占用，无法启动代理`,
+              error: `Port ${CONFIG.PROXY_PORT} is occupied by another process, unable to start proxy.`,
               conflict,
               legacyAutostart: checkLegacyAutoStart(),
             });
@@ -183,13 +196,26 @@ export function createWebApp() {
         }
       }
 
+      if (isDemoMode()) {
+        const catalog = await getNormalizedModelList();
+        return res.json({
+          success: true,
+          demoSimulated: true,
+          message: 'Demo Sandbox connected cleanly (host configuration files untouched).',
+          desktop: { success: true, modelCount: catalog.models.length },
+          code: { success: true },
+          ccSwitch: { success: true },
+        });
+      }
+
+      ensureInitialBackups();
       const desktopRes = await syncClaudeDesktopModels();
       const codeRes = syncClaudeCodeSettings();
       const ccRes = await syncCCSwitchToKiro();
 
       res.json({
         success: true,
-        message: 'Successfully switched Claude Desktop and Claude Code to Kiro Proxy!',
+        message: 'Successfully switched Claude Desktop and Claude Code to Kiro Proxy.',
         desktop: desktopRes,
         code: codeRes,
         ccSwitch: ccRes,
@@ -203,6 +229,13 @@ export function createWebApp() {
   app.post('/api/restore-original', async (_req, res) => {
     try {
       await stopProxyServer();
+      if (isDemoMode()) {
+        return res.json({
+          success: true,
+          demoSimulated: true,
+          message: 'Demo Sandbox proxy stopped (no host backups needed in demo mode).',
+        });
+      }
       const rollbacks = restorePristineBackups();
       await restoreCCSwitchToMiniMax();
 
@@ -228,7 +261,7 @@ export function createWebApp() {
         if (!Number.isInteger(parsedPort) || parsedPort < 1024 || parsedPort > 65535 || parsedPort === CONFIG.WEB_PORT) {
           return res.status(400).json({
             success: false,
-            error: `无效的端口号: ${port}（需在 1024~65535 之间且不能与看板端口 ${CONFIG.WEB_PORT} 冲突）`,
+            error: `Invalid port: ${port} (must be between 1024 and 65535 and differ from dashboard port ${CONFIG.WEB_PORT}).`,
           });
         }
         if (parsedPort !== CONFIG.PROXY_PORT) {
@@ -253,14 +286,15 @@ export function createWebApp() {
 
       if (portChanged) {
         updateConfiguredPorts({ proxyPort: targetPort });
-        // Re-sync existing clients if already configured
-        const desktopCfg = getClaudeDesktopCurrentConfig();
-        if (desktopCfg?.inferenceProvider === 'gateway') {
-          await syncClaudeDesktopModels();
-        }
-        const codeCfg = getClaudeCodeCurrentConfig();
-        if (codeCfg?.env?.ANTHROPIC_BASE_URL?.includes('127.0.0.1') || codeCfg?.env?.ANTHROPIC_BASE_URL?.includes('localhost')) {
-          syncClaudeCodeSettings();
+        if (!isDemoMode()) {
+          const desktopCfg = getClaudeDesktopCurrentConfig();
+          if (desktopCfg?.inferenceProvider === 'gateway') {
+            await syncClaudeDesktopModels();
+          }
+          const codeCfg = getClaudeCodeCurrentConfig();
+          if (codeCfg?.env?.ANTHROPIC_BASE_URL?.includes('127.0.0.1') || codeCfg?.env?.ANTHROPIC_BASE_URL?.includes('localhost')) {
+            syncClaudeCodeSettings();
+          }
         }
       }
 
@@ -277,7 +311,7 @@ export function createWebApp() {
         return res.status(409).json({
           success: false,
           code: 'EADDRINUSE',
-          error: `端口 ${targetPort} 正被外部进程占用 (${conflict?.primary?.name || 'unknown'} PID ${conflict?.primary?.pid || '?'})`,
+          error: `Port ${targetPort} is occupied by an external process (${conflict?.primary?.name || 'unknown'} PID ${conflict?.primary?.pid || '?'}).`,
           conflict,
           legacyAutostart: checkLegacyAutoStart(),
         });
@@ -331,7 +365,7 @@ export function createWebApp() {
     const { model = 'gpt-5.6-sol', prompt = 'Hello', effort } = req.body || {};
     if (!isProxyRunning()) {
       return res.status(503).json({
-        error: { message: `代理服务当前未启动（端口 ${CONFIG.PROXY_PORT}），请先解决端口冲突或点击启动代理。` },
+        error: { message: `Proxy service is not running (port ${CONFIG.PROXY_PORT}). Resolve any port conflict or click Start Proxy.` },
       });
     }
     try {

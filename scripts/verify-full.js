@@ -35,8 +35,11 @@ async function runFullVerification() {
     const zeroCdn = !htmlText.includes('cdn.tailwindcss.com') && !htmlText.includes('unpkg.com');
     const hasConflictBanner = htmlText.includes('id="port-conflict-banner"');
     const hasModal = htmlText.includes('id="effort-modal"');
-    if (htmlRes.status === 200 && zeroCdn && hasConflictBanner && hasModal) {
-      console.log('  [OK] Web HTML loaded cleanly with Zero-CDN local styles/icons & Conflict Banner.');
+    const hasLangToggle = htmlText.includes('id="btn-lang-toggle"');
+    const hasDemoBanner = htmlText.includes('id="demo-mode-banner"');
+    const hasEnglishLang = htmlText.includes('lang="en"');
+    if (htmlRes.status === 200 && zeroCdn && hasConflictBanner && hasModal && hasLangToggle && hasDemoBanner && hasEnglishLang) {
+      console.log('  [OK] Web HTML loaded cleanly with English default, i18n switcher, Zero-CDN assets & Conflict Banner.');
       results.webOfflineHtml = true;
     }
   } catch (err) {
@@ -45,11 +48,13 @@ async function runFullVerification() {
 
   // 2. Verify Status
   console.log('\n[2/12] Verifying /api/status...');
+  let isDemoActive = false;
   try {
     const res = await fetch(`${webBase}/api/status`);
     const status = await res.json();
-    if (status.proxy?.running && status.zeroDependency === true && status.autoStartEnabled === false) {
-      console.log(`  [OK] Proxy active on :${status.proxy.port}, Auth=${status.auth?.provider}`);
+    isDemoActive = Boolean(status.demoMode);
+    if (status.proxy?.running && status.zeroDependency === true && status.autoStartEnabled === false && status.defaultLang === 'en') {
+      console.log(`  [OK] Proxy active on :${status.proxy.port}, Auth=${status.auth?.provider}, Demo=${isDemoActive}`);
       results.apiStatus = true;
     }
   } catch (err) {
@@ -177,16 +182,25 @@ async function runFullVerification() {
     console.error('  [FAIL] settings:', err.message);
   }
 
-  // 10. Verify Claude Desktop Config File
-  console.log('\n[10/12] Verifying Claude Desktop Config File...');
+  // 10. Verify Claude Desktop Config File (or Read-Only Demo Sandbox Guard)
+  console.log('\n[10/12] Verifying Claude Desktop Config File / Demo Read-Only Guard...');
   try {
-    const content = JSON.parse(fs.readFileSync(CONFIG.PATHS.CLAUDE_DESKTOP_CONFIG, 'utf8'));
-    if (
-      content.inferenceModels?.length === refreshedCount &&
-      content.inferenceGatewayBaseUrl === `http://127.0.0.1:${CONFIG.PROXY_PORT}`
-    ) {
-      console.log(`  [OK] Desktop config synced: ${refreshedCount} models -> ${content.inferenceGatewayBaseUrl}`);
-      results.claudeDesktopSync = true;
+    if (isDemoActive) {
+      const syncRes = await fetch(`${webBase}/api/sync-models`, { method: 'POST' });
+      const syncJson = await syncRes.json();
+      if (syncRes.ok && syncJson.demoSimulated === true && syncJson.modelCount === refreshedCount) {
+        console.log(`  [OK] Demo Read-Only Guard verified: sync simulated ${refreshedCount} models without host writes.`);
+        results.claudeDesktopSync = true;
+      }
+    } else {
+      const content = JSON.parse(fs.readFileSync(CONFIG.PATHS.CLAUDE_DESKTOP_CONFIG, 'utf8'));
+      if (
+        content.inferenceModels?.length === refreshedCount &&
+        content.inferenceGatewayBaseUrl === `http://127.0.0.1:${CONFIG.PROXY_PORT}`
+      ) {
+        console.log(`  [OK] Desktop config synced: ${refreshedCount} models -> ${content.inferenceGatewayBaseUrl}`);
+        results.claudeDesktopSync = true;
+      }
     }
   } catch (err) {
     console.error('  [FAIL] Desktop config:', err.message);

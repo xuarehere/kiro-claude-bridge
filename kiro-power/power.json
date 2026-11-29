@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "kiro-claude-bridge-diagnostics",
+  "name": "Kiro-Claude-Bridge Diagnostics & Demo Power",
+  "version": "4.1.0",
+  "description": "Zero-dependency local bridge diagnostics, A-Z model catalog inspection, live wire-routing trace, and zero-login demo evaluation launcher for Kiro-Claude-Bridge.",
+  "author": "xuarehere",
+  "license": "MIT",
+  "repository": "https://github.com/xuarehere/kiro-claude-bridge",
+  "keywords": ["kiro", "claude-code", "claude-desktop", "anthropic-proxy", "model-router", "diagnostics"],
+  "steeringFiles": [
+    ".kiro/steering/product.md",
+    ".kiro/steering/tech.md",
+    ".kiro/steering/structure.md"
+  ],
+  "commands": [
+    {
+      "name": "status",
+      "description": "Inspect redacted Kiro auth readiness, configured ports, and zero-autostart status.",
+      "command": "node scripts/kiro-diag.js status",
+      "readOnly": true
+    },
+    {
+      "name": "catalog",
+      "description": "List normalized A-Z model catalog and reasoning effort schemas.",
+      "command": "node scripts/kiro-diag.js catalog --demo",
+      "readOnly": true
+    },
+    {
+      "name": "route",
+      "description": "Trace effective wire-model mapping and metadata preservation for a requested model.",
+      "command": "node scripts/kiro-diag.js route claude-opus-5.5 --demo",
+      "readOnly": true
+    },
+    {
+      "name": "demo",
+      "description": "Launch Kiro-Claude-Bridge in isolated zero-login Judge Demo Mode (no credentials required).",
+      "command": "npm run demo",
+      "readOnly": false
+    },
+    {
+      "name": "test",
+      "description": "Run the complete zero-dependency node:test verification suite.",
+      "command": "npm test",
+      "readOnly": true
+    }
+  ]
+}

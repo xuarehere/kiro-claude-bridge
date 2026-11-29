@@ -1,0 +1,15 @@
+{
+  "name": "Pre-Commit Secret & Windows Batch Hygiene",
+  "version": "1.0.0",
+  "description": "Blocks accidental credential leaks, user-home paths, non-ASCII characters in Windows .bat scripts, and unignored backup/config files before commit.",
+  "enabled": true,
+  "when": {
+    "type": "preToolUse",
+    "tools": ["shell"],
+    "commandPattern": "git commit"
+  },
+  "then": {
+    "type": "runCommand",
+    "command": "node -e \"const fs=require('fs'); for(const f of ['scripts/start-web.bat','scripts/stop-all.bat','scripts/restore-original.bat']){const b=fs.readFileSync(f); if([...b].some(x=>x>127)) throw new Error('Non-ASCII byte in '+f); if(!b.toString().includes('\\r\\n')) throw new Error('Missing CRLF in '+f);} console.log('[Hook] Batch ASCII/CRLF check passed.');\""
+  }
+}

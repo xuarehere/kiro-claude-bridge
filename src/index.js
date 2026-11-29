@@ -5,6 +5,7 @@ import { ensureInitialBackups } from './adapters/backup-manager.js';
 import { startProxyServer, stopProxyServer } from './proxy/server.js';
 import { startWebServer, stopWebServer } from './web/web-server.js';
 import { inspectPort, freePort } from './proxy/port-manager.js';
+import { enableDemoMode, isDemoMode } from './kiro/demo-mode.js';
 
 function openBrowser(url) {
   if (process.platform === 'win32') {
@@ -51,11 +52,23 @@ async function main() {
   const args = process.argv.slice(2);
   const shouldOpen = args.includes('--open') || args.includes('-o');
   const shouldTakeover = args.includes('--takeover') || args.includes('-t');
+  const demoFlag = args.includes('--demo');
+  const langIdx = args.indexOf('--lang');
+  if (langIdx !== -1 && args[langIdx + 1]) {
+    process.env.KIRO_LANG = args[langIdx + 1];
+  }
+  if (demoFlag) {
+    enableDemoMode();
+  }
+
   const webUrl = `http://localhost:${CONFIG.WEB_PORT}`;
 
   console.log('========================================================');
-  console.log('  Kiro-Claude-Bridge v4.0.0 (Plug-and-Play Edition)');
-  console.log('  Zero Dependencies | Zero Auto-Start | Dynamic A-Z Models');
+  console.log('  Kiro-Claude-Bridge v4.1.0 (Plug-and-Play Edition)');
+  console.log('  Zero Dependencies | Zero Auto-Start | English Default');
+  if (isDemoMode()) {
+    console.log('  [DEMO] Zero-Login Sandbox Mode Active (Host Untouched)');
+  }
   console.log('========================================================\n');
 
   // If dashboard is already running from another terminal, reuse cleanly and open UI
@@ -68,8 +81,10 @@ async function main() {
     process.exit(0);
   }
 
-  // 1. Ensure initial pristine backup
-  ensureInitialBackups();
+  // 1. Ensure initial pristine backup (skipped in --demo sandbox)
+  if (!isDemoMode()) {
+    ensureInitialBackups();
+  }
   writePidFile();
 
   // 2. Start core proxy server

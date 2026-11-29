@@ -2,17 +2,17 @@
 
 # Kiro-Claude-Bridge
 
-**Zero-Dependency, Plug-and-Play Gateway & Offline Dashboard bridging Kiro IDE Models to Claude Desktop, Claude Code CLI, and OpenAI Clients**
+**Zero-Dependency, Plug-and-Play Gateway & Offline Bilingual Control Plane bridging Kiro IDE Models to Claude Desktop, Claude Code CLI, and OpenAI Clients**
 
 [![CI](https://github.com/xuarehere/kiro-claude-bridge/actions/workflows/ci-release.yml/badge.svg)](https://github.com/xuarehere/kiro-claude-bridge/actions/workflows/ci-release.yml)
+[![Release v4.1.0](https://img.shields.io/badge/Release-v4.1.0-0ea5e9.svg)](https://github.com/xuarehere/kiro-claude-bridge/releases/tag/v4.1.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20NPM%20Packages-success.svg)](#plug-and-play-architecture)
 [![Auto Start](https://img.shields.io/badge/Auto--Start-Strictly%20Prohibited-critical.svg)](#zero-auto-start--zero-pollution-rollback)
 [![Models](https://img.shields.io/badge/Models-Dynamic%20Live%20Catalog%20(A--Z)-purple.svg)](#dynamic-model-matrix-a-z)
 [![Protocols](https://img.shields.io/badge/Protocols-Anthropic%20%2B%20OpenAI-0ea5e9.svg)](#api-compatibility-endpoints)
-[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18.0.0-brightgreen.svg)](#quick-start)
 
-[English](README.md) · [简体中文](README_zh.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Kiro 2026 Judge Guide](docs/kiro_en.md) · [Tech Docs](docs/README.md) · [Demos](docs/demos/README.md) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -21,6 +21,7 @@
 ## Table of Contents
 
 - [Overview](#overview)
+- [60-Second Judge & Demo Evaluation (Zero Login)](#60-second-judge--demo-evaluation-zero-login)
 - [Comparison with Legacy Tools](#comparison-with-legacy-tools)
 - [Quick Start](#quick-start)
 - [Client Integration & Code Examples](#client-integration--code-examples)
@@ -29,67 +30,92 @@
 - [API Compatibility Endpoints](#api-compatibility-endpoints)
 - [Configuration & Environment Variables](#configuration--environment-variables)
 - [Zero Auto-Start & Zero-Pollution Rollback](#zero-auto-start--zero-pollution-rollback)
+- [Verify Release Checksums (`SHA256SUMS.txt`)](#verify-release-checksums-sha256sumstxt)
 - [Project Structure](#project-structure)
 - [Troubleshooting & FAQ](#troubleshooting--faq)
-- [Roadmap & Contributing](#roadmap--contributing)
+- [Contributing & Security](#contributing--security)
 
 ---
 
 ## Overview
 
-**Kiro-Claude-Bridge** is a 100% standalone, zero-dependency local reverse proxy and offline management console that dynamically mirrors **Kiro IDE's live available models (strictly sorted A–Z)**—including the complete **Claude 5.5 Trio** (`Claude Opus 5.5`, `Claude Sonnet 5.5`, `Claude Haiku 5.5`), **DeepSeek v3.2**, **Qwen3 Coder Next**, **GLM 5**, **MiniMax M2.5 / M2.1**, and cloud flagship tiers when enabled on your Kiro account—directly inside **Claude Desktop (`claude-desktop.exe`)**, **Claude Code CLI**, and any OpenAI-compatible client (Cursor, Continue, Cline, OpenWebUI, SDKs).
+**Kiro-Claude-Bridge (`v4.1.0`)** is a standalone, zero-dependency local reverse proxy and offline bilingual dashboard that mirrors **Kiro IDE's live available models (strictly sorted A–Z)**—including the complete **Claude 5.5 Trio** (`Claude Opus 5.5`, `Claude Sonnet 5.5`, `Claude Haiku 5.5`), **DeepSeek v3.2**, **Qwen3 Coder Next**, **GLM 5**, **MiniMax M2.5 / M2.1**, **Grok 4.7**, and **Kimi K3**—directly into **Claude Desktop**, **Claude Code CLI**, and any OpenAI-compatible SDK client.
 
-No `@colin3191/kiro-proxy` package required. No `npm install` required. No external Web CDNs. **Strictly zero OS auto-start.**
+- **Zero npm dependencies** (`"dependencies": {}`): runs directly from cloned source or unpacked ZIP on Node.js `>= 20` without `npm install`.
+- **Zero external Web CDNs**: offline assets with an accessible **English-default Web UI** and live **`EN` / `中文`** header toggle.
+- **Strictly zero OS auto-start**: launches only when invoked and cleans up cleanly on exit.
+- **Reproducible spec-driven engineering**: full `.kiro/` specs, steering docs, IDE hooks, read-only diagnostics agent, and zero-login `--demo` mode ([docs/kiro_en.md](docs/kiro_en.md)).
 
-![Kiro-Claude-Bridge v4 Dashboard](docs/dashboard_preview_v3.png)
+![Kiro-Claude-Bridge v4.1.0 English Control Dashboard](docs/dashboard_preview_en.png)
+
+---
+
+## 60-Second Judge & Demo Evaluation (Zero Login)
+
+Want to evaluate every API route, A–Z model card, Reasoning Effort modal, and bilingual toggle **without an AWS/Kiro account and without altering host Claude config files**?
+
+```bash
+git clone https://github.com/xuarehere/kiro-claude-bridge.git
+cd kiro-claude-bridge
+
+# Launch Proxy (:3456) + Bilingual Web UI (:3457) in isolated Demo Sandbox
+npm run demo
+# Or headless without auto-opening browser:
+node src/index.js --demo
+```
+
+- Visit **`http://127.0.0.1:3457`** to explore the full **20-model A–Z matrix**, click any **Reasoning** pill to configure per-model effort schemas, run **Interactive API Playground** chat tests, and switch live between **`EN`** and **`中文`**.
+- Host files (`~/.claude.json`, Claude Desktop config) remain **strictly read-only** in Demo Mode.
+- See the full judge guide ([docs/kiro_en.md](docs/kiro_en.md)) and recorded H.264 walkthrough ([docs/demos/README.md](docs/demos/README.md)).
 
 ---
 
 ## Comparison with Legacy Tools
 
-| Capability | Legacy Proxy Setup | Kiro-Claude-Bridge v4 |
+| Capability | Legacy Proxy Setup | Kiro-Claude-Bridge v4.1.0 |
 | :--- | :--- | :--- |
 | **Runtime Dependencies** | Global npm + `@colin3191/kiro-proxy` + Express + Python | **0 npm dependencies** (pure Node.js built-ins + offline CSS/SVG UI) |
-| **Distribution & Launch** | Global CLI install & manual config hacking | **Source ZIP runs without `npm install`**; **Portable ZIP bundles `node.exe`** |
+| **Distribution & Launch** | Global CLI install & manual config hacking | **Source ZIP/TGZ runs without `npm install`**; **Portable ZIP bundles `node.exe`** |
+| **UI Language & Theme** | Hardcoded single-language UI | **English default** + live **`EN` / `中文`** toggle & accessible dark/light themes |
 | **OS Auto-Start Policy** | Injects Windows `Startup` `.lnk` & hidden `.vbs` | **Strictly Zero Auto-Start** (on-demand launch, clean stop) |
-| **Claude Desktop Dropdown** | Drops non-Anthropic models down to ~3 items (`cEt` filter) | **All active models shown strictly A–Z** via `cEt`-bypass routing |
+| **Claude Desktop Dropdown** | Drops non-Anthropic models down to ~3 items (`cEt` filter) | **All active models shown strictly A–Z** via `COMPLIANT_NAME_MAP` (`cEt` bypass) |
 | **Claude 5.5 Coverage** | Incomplete (`claude-opus-5.5` only or fabricated names) | **Authentic Trio**: Opus 5.5 (1M), Sonnet 5.5 (1M), Haiku 5.5 (200K) |
-| **Kiro Live Catalog Sync** | Static model list breaks when Kiro rotates models | **Live-catalog-aware routing** + one-click Live Fetch |
-| **Effort / Thinking Control** | Hardcoded or throws `additionalModelRequestFields` errors | **Schema-bound per model** + wire-capability validation |
+| **Kiro Live Catalog Sync** | Static list breaks when Kiro rotates account tiers | **`resolveEffectiveModel()` live-catalog routing** + **Live Fetch from Kiro** |
+| **Effort / Thinking Control** | Hardcoded or throws `additionalModelRequestFields` errors | **Schema-bound per model** (`config/model-settings.json`) + wire validation |
 | **Port Conflict Handling** | Fails silently with `EADDRINUSE` | **Live PID diagnostics, HTTP 409 details, one-click takeover or port switch** |
-| **Rollback & Cleanup** | Manual JSON / SQLite editing | **Atomic zero-pollution rollback** from pristine `.backups/` |
+| **Rollback & Demo Safety** | Manual JSON / SQLite editing | **Atomic `.backups/` rollback** + **isolated `--demo` sandbox** |
 
 ---
 
 ## Quick Start
 
-> **Prerequisite**: Install and log in once via [Kiro IDE](https://kiro.dev/) so your local SSO cache exists at `~/.aws/sso/cache/kiro-auth-token.json`.
+> **Prerequisite for live usage**: Install and sign in once via [Kiro IDE](https://kiro.dev/) so your local SSO cache exists at `~/.aws/sso/cache/kiro-auth-token.json`. *(No login needed for `npm run demo`!)*
 
 ### Option A: From GitHub Source (Zero `npm install` Required)
-Requires **Node.js >= 18.0.0** (Node 22.5+ enables native `node:sqlite` for zero-Python CC Switch sync).
-1. Download & extract the [Source ZIP](https://github.com/xuarehere/kiro-claude-bridge/releases) (or run `git clone https://github.com/xuarehere/kiro-claude-bridge.git`).
-2. **Windows**: Double-click **`start-web.bat`** in the project root folder (or inside `scripts/`).  
+Requires **Node.js `>= 20.0.0`** (Node 22.5+ enables native `node:sqlite` for zero-Python CC Switch sync).
+1. Download & extract [kiro-claude-bridge-source-v4.1.0.zip](https://github.com/xuarehere/kiro-claude-bridge/releases/download/v4.1.0/kiro-claude-bridge-source-v4.1.0.zip) (or `git clone https://github.com/xuarehere/kiro-claude-bridge.git`).
+2. **Windows**: Double-click **`start-web.bat`** in the repository root.  
    **macOS / Linux**: Run `./start.sh` (or `node src/index.js --open`).
-3. The offline dashboard opens automatically at **`http://localhost:3457`**.
+3. The offline English dashboard opens automatically at **`http://127.0.0.1:3457`**.
 
 ### Option B: Portable Windows Release (No Node.js Installation Required)
-1. Download `kiro-claude-bridge-win-x64-portable-v*.zip` from [GitHub Releases](https://github.com/xuarehere/kiro-claude-bridge/releases).
-2. Extract anywhere and double-click **`start-web.bat`** — the launcher detects the bundled `./runtime/node.exe` automatically.
+1. Download [kiro-claude-bridge-win-x64-portable-v4.1.0.zip](https://github.com/xuarehere/kiro-claude-bridge/releases/download/v4.1.0/kiro-claude-bridge-win-x64-portable-v4.1.0.zip) from [GitHub Releases](https://github.com/xuarehere/kiro-claude-bridge/releases/tag/v4.1.0).
+2. Extract anywhere and double-click **`start-web.bat`** — the launcher automatically detects `./runtime/node.exe`.
 
 ### Connect Clients in 1 Click
-1. Click **"一键接入 Kiro 模式"** in the Web Dashboard (`http://localhost:3457`).
-2. Launch **`claude-desktop.exe`** or **`claude` (Claude Code CLI)** — all active Kiro models appear sorted **A–Z**.
-3. When finished, click **"一键恢复原状 (零污染)"** or double-click **`restore.bat`** to roll back every external config cleanly.
+1. Click **`Apply Kiro Proxy Mode`** in the Web Dashboard (`http://127.0.0.1:3457`).
+2. Launch **`claude-desktop.exe`** or **`claude` (Claude Code CLI)** — all active Kiro models appear sorted **A–Z** (` ★Default`, ` ⚡Cached` suffixes in English).
+3. When finished, click **`Disconnect & Restore Original`** or double-click **`restore.bat`** (`npm run restore`) to roll back every modified file cleanly.
 
 ---
 
 ## Client Integration & Code Examples
 
-### 1. Claude Desktop (`claude-desktop.exe`) & Claude Code CLI
-Clicking **"一键接入 Kiro 模式"** automatically backs up and configures:
-- **Claude Desktop 3P Gateway** (`Claude-3p/configLibrary/00000000-0000-4000-8000-000000157210.json` + `_meta.json` upsert)
+### 1. Claude Desktop & Claude Code CLI
+Clicking **`Apply Kiro Proxy Mode`** backs up existing settings under `.backups/` and configures:
+- **Claude Desktop 3P Gateway** (`Claude-3p/configLibrary/...` + `_meta.json` upsert using `claude-kiro-*` compliant IDs)
 - **Claude Code CLI** (`~/.claude/settings.json` with `ANTHROPIC_BASE_URL=http://127.0.0.1:3456`)
-- **CC Switch SQLite DB** (`~/.cc-switch/cc-switch.db`, updated via built-in `node:sqlite`)
+- **CC Switch SQLite DB** (`~/.cc-switch/cc-switch.db`, updated via native `node:sqlite`)
 
 ### 2. Direct API Calls (`curl` & OpenAI / Anthropic SDKs)
 
@@ -133,54 +159,32 @@ console.log(res.choices[0].message.content);
 
 ## Plug-and-Play Architecture
 
-```text
-  ┌──────────────────────────────────────────────────────────────────────┐
-  │  Clients: Claude Desktop · Claude Code CLI · Cursor · OpenAI SDKs    │
-  └───────────────┬────────────────────────────────────┬─────────────────┘
-                  │ Anthropic Messages + count_tokens  │ OpenAI Chat + Responses
-                  ▼                                    ▼
-  ┌──────────────────────────────────────────────────────────────────────┐
-  │  Kiro-Claude-Bridge Proxy (:3456)  &  Offline Web Dashboard (:3457)  │
-  │   ├── Zero-Dep HTTP Router & Static Engine (src/utils/http-app.js)   │
-  │   ├── Live-Aware cEt-Bypass Model Router (src/proxy/model-router.js) │
-  │   ├── Schema-Bound Effort / Thinking Resolver (settings-manager.js)  │
-  │   ├── Cross-Platform Port Diagnostics & Takeover (port-manager.js)   │
-  │   └── Bi-Directional AWS EventStream Adapter (src/kiro/runtime.js)   │
-  └───────────────┬──────────────────────────────────────────────────────┘
-                  │ Bearer Auth + Auto Refresh (Social Google/GitHub & AWS IdC)
-                  ▼
-  ┌──────────────────────────────────────────────────────────────────────┐
-  │              Kiro Management & Runtime Control Plane                 │
-  └──────────────────────────────────────────────────────────────────────┘
-```
+![Kiro-Claude-Bridge System Architecture](docs/demos/images/architecture_en.svg)
 
-### Key Technical Mechanisms
-1. **Claude Desktop `cEt` Regex Bypass**: Claude Desktop's `app.asar` strips third-party identifiers matching `/deepseek|glm|gpt|grok|kimi|minimax|qwen|.../`. The bridge maps them to compliant `claude-kiro-*` identifiers with friendly A–Z `labelOverride` strings and routes them transparently back to live Kiro backend targets.
-2. **Wire-Safe Live Fallback & Effort Clamping**: If Kiro rotates a cloud model tier out on your account (e.g., `gpt-5.6-sol` unavailable), `resolveEffectiveModel()` routes to your live active `defaultModelId` and verifies `wireModelMeta.effortLevels` before emitting `additionalModelRequestFields`, eliminating `Invalid model ID` and unsupported field errors.
+Read deeper module whitepapers under [docs/](docs/README.md):
+- [01. Multi-Protocol Proxy & Live-Aware Routing](docs/01_proxy_and_routing.md)
+- [02. Claude Desktop `cEt` Bypass, Adapters & Sandbox Isolation](docs/02_desktop_bypass_and_adapters.md)
+- [03. Zero-Dependency Architecture, UI Accessibility & Operations](docs/03_architecture_and_ops.md)
 
 ---
 
 ## Dynamic Model Matrix (A-Z)
 
-Models are fetched dynamically from Kiro's `/listAvailableModels` control plane combined with Kiro's Native Claude catalog (usually **15 to 20+ models** depending on your account tier and Kiro rollout) and sorted **strictly A–Z**:
+Models merge live Kiro `/listAvailableModels` capabilities with native Claude definitions and stay sorted strictly alphabetically (`localeCompare(..., { sensitivity: 'base' })`):
 
-| Model Name | Desktop Gateway ID | Context | Effort Schema Support |
-| :--- | :--- | :---: | :--- |
-| **Claude 3.5 Sonnet** | `claude-3-5-sonnet` | 200K | `none, low, medium, high` |
-| **Claude 3.7 Sonnet** | `claude-3-7-sonnet` | 200K | `none, low, medium, high, max` |
-| **Claude Haiku 4.5** | `claude-haiku-4-5` | 200K | `none, low, medium, high` |
-| **Claude Haiku 5.5** *(Trio)* | `claude-haiku-5-5` | 200K | `none, low, medium, high` |
-| **Claude Opus 4.8** | `claude-opus-4-8` | 1M | `none, low, medium, high, xhigh, max` |
-| **Claude Opus 5.5** *(Trio)* | `claude-opus-5-5` | 1M | `none, low, medium, high, xhigh, max` |
-| **Claude Sonnet 4.5** | `claude-sonnet-4-5` | 200K | `none, low, medium, high, xhigh, max` |
-| **Claude Sonnet 5** | `claude-sonnet-5` | 1M | `none, low, medium, high, xhigh, max` |
-| **Claude Sonnet 5.5** *(Trio)* | `claude-sonnet-5-5` | 1M | `none, low, medium, high, xhigh, max` |
-| **DeepSeek v3.2** | `claude-kiro-v32` | 164K | *Fixed (non-reasoning)* |
-| **GLM 5** | `claude-kiro-general5` | 200K | *Fixed (non-reasoning)* |
+| Model Display Name | Compliant Desktop ID | Context | Schema Reasoning Effort Levels |
+| :--- | :--- | :--- | :--- |
+| **Claude 3.5 Sonnet** | `claude-3-5-sonnet` | 200K | `none`, `low`, `medium`, `high` |
+| **Claude 3.7 Sonnet** | `claude-3-7-sonnet` | 200K | `none`, `low`, `medium`, `high`, `xhigh`, `max` |
+| **Claude Haiku 4.5 / 5.5** | `claude-haiku-4-5` / `5-5` | 200K | `none`, `low`, `medium`, `high` |
+| **Claude Opus 4.8 / 5.5** ★ | `claude-opus-4-8` / `5-5` | 1M | `none`, `low`, `medium`, `high`, `xhigh`, `max` |
+| **Claude Sonnet 4.5 / 5 / 5.5** | `claude-sonnet-4-5` / `5` / `5-5` | 1M | `none`, `low`, `medium`, `high`, `xhigh`, `max` |
+| **DeepSeek v3.2** | `claude-kiro-v32` | 196K | *Fixed (non-reasoning)* |
+| **GLM 5** | `claude-kiro-general5` | 196K | *Fixed (non-reasoning)* |
 | **Kirin Inference GLM** | `claude-kiro-kirin` | 128K | *Fixed (non-reasoning)* |
 | **MiniMax M2.1 / M2.5** | `claude-kiro-m21` / `m25` | 196K | *Fixed (non-reasoning)* |
 | **Qwen3 Coder Next** | `claude-kiro-coder` | 256K | *Fixed (non-reasoning)* |
-| **GPT 5.6 / Grok 4.7 / Kimi K3** | `claude-kiro-*` | 500K–1M | *Dynamically surfaced when enabled by Kiro* |
+| **GPT 5.6 / Grok 4.7 / Kimi K3** | `claude-kiro-*` | 500K–1M | *Surfaced dynamically or in `--demo` sandbox* |
 
 ---
 
@@ -190,33 +194,54 @@ Default proxy base: `http://127.0.0.1:3456` (loopback-restricted for credential 
 
 | Protocol | Method & Path | Purpose |
 | :--- | :--- | :--- |
-| **Anthropic** | `POST /v1/messages` | Streaming SSE & JSON messages, tool use, effort resolution, client disconnect abort |
+| **Anthropic** | `POST /v1/messages` | Streaming SSE & JSON messages, tool use, effort resolution, abort propagation |
 | **Anthropic** | `POST /v1/messages/count_tokens` | Input token estimation required by Claude Code CLI |
 | **OpenAI** | `POST /v1/chat/completions` | Chat Completions streaming/JSON + tool calls |
 | **OpenAI** | `POST /v1/responses` | Responses API streaming (`response.output_text.delta`) & JSON |
-| **Discovery** | `GET /v1/models`, `GET /q/models` | Normalized live model list sorted A–Z |
-| **Operations** | `GET /health`, `GET /credits` | Kiro SSO token status & local usage counters |
+| **Discovery** | `GET /v1/models`, `GET /q/models` | Normalized live/demo model list sorted strictly A–Z |
+| **Operations** | `GET /`, `/health`, `/credits` | Redacted token status & local session telemetry |
 
 ---
 
 ## Configuration & Environment Variables
 
-See [.env.example](.env.example). Ports can also be switched dynamically in the Web Dashboard and persisted to `config/bridge-config.json`.
+See [.env.example](.env.example). Ports and language can also be set via CLI flags (`--proxy-port`, `--web-port`, `--lang`, `--demo`, `--takeover`) or `config/bridge-config.json`.
 
 | Variable | Default | Description |
 | :--- | :--- | :--- |
 | `PROXY_PORT` | `3456` | Local reverse proxy port |
 | `WEB_PORT` | `3457` | Offline Web Dashboard port |
-| `KIRO_VERSION` | `1.0.231` | Reported Kiro User-Agent version |
-| `KIRO_RUNTIME_ENDPOINT` | `https://runtime.us-east-1.kiro.dev` | Kiro Runtime base URL |
+| `KIRO_DEMO_MODE` | *(unset)* | Set to `1` to enable zero-login isolated Judge Demo Mode |
+| `KIRO_LANG` | `en` | Default locale (`en` or `zh-CN`) for Web UI & Desktop labels |
+| `KIRO_VERSION` | `1.0.231` | Reported Kiro IDE client version |
+| `KIRO_RUNTIME_ENDPOINT` | `https://runtime.us-east-1.kiro.dev` | Kiro Runtime HTTPS base URL |
 
 ---
 
 ## Zero Auto-Start & Zero-Pollution Rollback
 
-- **Zero Auto-Start**: Never touches Windows `Startup`, `HKCU\...\Run`, scheduled tasks, LaunchAgents, or systemd units.
+- **Zero Auto-Start**: Never touches Windows `Startup`, `HKCU\...\Run`, scheduled tasks, macOS `launchd` plists, or Linux `systemd` units (`autoStartEnabled === false`).
 - **Pristine Backups**: First write automatically archives original Claude Desktop, Claude Code, and CC Switch configs into `.backups/`.
-- **One-Click Restore**: Run `restore.bat` (Windows) or `npm run restore` to stop all proxy ports and restore original client state atomically.
+- **One-Click Restore**: Run `restore.bat` (Windows) or `npm run restore` to stop local listeners and restore external client configs atomically.
+
+---
+
+## Verify Release Checksums (`SHA256SUMS.txt`)
+
+Every tagged release publishes `SHA256SUMS.txt` generated during packaging:
+
+```bash
+# macOS / Linux
+curl -LO https://github.com/xuarehere/kiro-claude-bridge/releases/download/v4.1.0/SHA256SUMS.txt
+curl -LO https://github.com/xuarehere/kiro-claude-bridge/releases/download/v4.1.0/kiro-claude-bridge-source-v4.1.0.zip
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+```powershell
+# Windows PowerShell
+Get-FileHash .\kiro-claude-bridge-win-x64-portable-v4.1.0.zip -Algorithm SHA256
+# Compare Hash (lowercase) against the matching entry in SHA256SUMS.txt
+```
 
 ---
 
@@ -224,39 +249,38 @@ See [.env.example](.env.example). Ports can also be switched dynamically in the 
 
 ```text
 kiro-claude-bridge/
-├── start-web.bat / stop.bat / restore.bat   # Root Windows 1-click launchers (Pure ASCII + CRLF)
+├── .kiro/                                   # Kiro specs (EARS + Design + Tasks), steering, hooks & read-only agent
+├── kiro-power/power.json                    # Kiro Power manifest exposing safe diagnostic tools
+├── start-web.bat / stop.bat / restore.bat   # Root Windows 1-click launchers (Pure 7-bit ASCII + CRLF)
 ├── start.sh / stop.sh                       # macOS / Linux launchers
 ├── bin/kiro-bridge.js                       # CLI entry point
 ├── config/model-settings.json               # User Effort & Thinking preferences
-├── scripts/                                 # Sub-folder launchers, packager & verifier
-│   ├── package-release.js                   # Builds Source & Windows Portable ZIPs
-│   ├── stop.js / restore.js                 # Cross-platform stop & rollback
-│   └── verify-full.js                       # 12-point live E2E verification suite
+├── docs/                                    # Architecture whitepapers, Kiro judge guide, Devpost copy & video demos
+├── scripts/                                 # Launchers, kiro-diag CLI, packager (SHA256SUMS.txt), & E2E verifier
 ├── src/
-│   ├── adapters/                            # Claude Desktop, Claude Code, CC Switch, Backups
-│   ├── config/                              # Dynamic persisted runtime port config
-│   ├── kiro/                                # SSO auth refresh, live catalog, EventStream client
-│   ├── proxy/                               # HTTP proxy, live router, port diagnostics, effort manager
-│   ├── utils/http-app.js                    # Zero-dependency native node:http router & static host
-│   └── web/                                 # Web API server & offline Zero-CDN UI assets
-└── tests/                                   # Built-in node --test unit & integration tests
+│   ├── adapters/                            # Claude Desktop, Claude Code, CC Switch, atomic backups
+│   ├── config/                              # Persistent runtime port configuration
+│   ├── kiro/                                # SSO auth refresh, live catalog, EventStream runtime, demo sandbox
+│   ├── proxy/                               # Multi-protocol HTTP proxy, live router, port diagnostics, settings
+│   ├── utils/http-app.js                    # Zero-dependency native node:http router & static engine
+│   └── web/                                 # Web API server & offline i18n static UI (en.json / zh-CN.json)
+└── tests/                                   # Built-in node --test unit & integration suites
 ```
 
 ---
 
 ## Troubleshooting & FAQ
 
-- **Port `3456` occupied (`EADDRINUSE`) / Legacy `@colin3191/kiro-proxy` still running?**  
-  Open `http://localhost:3457`. The dashboard automatically surfaces the **Port Conflict Diagnostics** banner showing the exact PID & command line, and provides **"⚡ 一键接管端口并启动代理"** (with an option to remove stale legacy Startup shortcuts) or **"🔄 切换至空闲端口 (3458)"**. You can also start via `start-web.bat --takeover`.
-- **Kiro token expired?**  
-  Social (Google/GitHub) and Enterprise IdC tokens auto-refresh seamlessly in `src/kiro/auth.js`. If a refresh token itself expires, re-login once inside Kiro IDE.
+- **Port `3456` occupied (`EADDRINUSE`) / Legacy `@colin3191/kiro-proxy` running?**  
+  Open `http://127.0.0.1:3457`. The dashboard surfaces **Port Conflict Diagnostics** showing PID & command line, plus **`Take Over Port & Start Proxy`** (with an option to remove legacy `Startup\Kiro Proxy.lnk`) or **`Switch to Free Port (3458) & Sync`**. You can also run `start-web.bat --takeover`.
+- **Want to verify your installation without touching real configs?**  
+  Run `npm test` and `node scripts/kiro-diag.js status --demo`.
 
 ---
 
-## Roadmap & Contributing
+## Contributing & Security
 
-- **Testing**: `npm test` (zero-dependency `node --test` suite)
-- **Packaging**: `npm run pack` (outputs Source ZIP + self-contained Windows x64 Portable ZIP into `dist/`)
-- Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- Read [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before opening a pull request.
+- Always run `npm test` before committing.
 
 Released under the [MIT License](LICENSE).

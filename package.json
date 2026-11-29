@@ -1,6 +1,6 @@
 {
   "name": "kiro-claude-bridge",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Zero-dependency, plug-and-play proxy & offline Web Dashboard bridging Kiro IDE AI models (20 A-Z models incl. Claude 5.5 trio, GPT-5.6, Kimi K3, DeepSeek v3.2) to Claude Desktop, Claude Code CLI, and OpenAI clients — strictly zero auto-start.",
   "main": "src/index.js",
   "type": "module",
@@ -10,7 +10,10 @@
   "scripts": {
     "start": "node src/index.js",
     "web": "node src/index.js --open",
+    "demo": "node src/index.js --open --demo",
     "proxy-only": "node src/proxy/server.js",
+    "diag": "node scripts/kiro-diag.js",
+    "arch": "node scripts/generate-arch-svg.mjs",
     "stop": "node scripts/stop.js",
     "restore": "node scripts/restore.js",
     "shortcuts": "node scripts/create-shortcuts.js",
@@ -43,9 +46,12 @@
     "node": ">=18.0.0"
   },
   "files": [
+    ".kiro/",
+    "AGENTS.md",
     "bin/",
     "config/model-settings.json",
     "docs/",
+    "kiro-power/",
     "scripts/",
     "src/",
     "start-web.bat",
@@ -54,7 +60,7 @@
     "start.sh",
     "stop.sh",
     "README.md",
-    "README_zh.md",
+    "README.zh-CN.md",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
