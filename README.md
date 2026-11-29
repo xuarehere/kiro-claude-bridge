@@ -66,7 +66,7 @@ node src/index.js --demo
 
 - Visit **`http://127.0.0.1:3457`** to explore the full **20-model A–Z matrix**, click any **Reasoning** pill to configure per-model effort schemas, run **Interactive API Playground** chat tests, and switch live between **`EN`** and **`中文`**.
 - Host files (`~/.claude.json`, Claude Desktop config) remain **strictly read-only** in Demo Mode.
-- See the full judge guide ([docs/kiro_en.md](docs/kiro_en.md)) and recorded H.264 walkthrough ([docs/demos/README.md](docs/demos/README.md)).
+- See the full judge guide ([docs/kiro_en.md](docs/kiro_en.md)), recorded H.264 walkthrough ([docs/demos/README.md](docs/demos/README.md)), and **YouTube Walkthrough**: https://youtu.be/bk3r2uZPXOc.
 
 ---
 

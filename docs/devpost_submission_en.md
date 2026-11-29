@@ -17,7 +17,7 @@ This file provides ready-to-paste English copy for every Devpost form field, plu
 - **GitHub Repository**: `https://github.com/xuarehere/kiro-claude-bridge`
 - **v4.1.0 Release & SHA256SUMS**: `https://github.com/xuarehere/kiro-claude-bridge/releases/tag/v4.1.0`
 - **60-Second Zero-Login Judge Guide**: `https://github.com/xuarehere/kiro-claude-bridge/blob/main/docs/kiro_en.md`
-- **Recorded Walkthrough Video**: *(Upload `docs/demos/videos/demo_walkthrough_en.mp4` as unlisted/public YouTube video before pasting link)*
+- **Recorded Walkthrough Video (YouTube)**: `https://youtu.be/bk3r2uZPXOc`
 
 ---
 
@@ -63,5 +63,5 @@ Reproducibility and reversibility turn a personal CLI hack into trustworthy deve
 ---
 
 ## Pre-Submission Human-in-the-Loop Checklist
-1. [ ] Upload `docs/demos/videos/demo_walkthrough_en.mp4` to YouTube Studio (signed-in browser, unlisted or public).
-2. [ ] Open the Devpost Hackathon submission URL in a signed-in browser, fill form fields from this file, attach `docs/dashboard_preview_en.png` and `docs/demos/images/architecture_en.svg`, paste the YouTube URL, inspect the **Publish / Submit** preview screen, and click **Submit Project**.
+1. [x] Upload `docs/demos/videos/demo_walkthrough_en.mp4` to YouTube (`https://youtu.be/bk3r2uZPXOc`).
+2. [ ] Open the Devpost Hackathon submission URL in a signed-in browser (**Create a brand-new project — never overwrite existing submissions such as DockerCraft**), fill form fields from this file, attach `docs/dashboard_preview_en.png`, `docs/demos/images/playground_and_logs_en.png`, and `architecture_en.png`, paste `https://youtu.be/bk3r2uZPXOc`, inspect the **Publish / Submit** preview screen, and click **Submit Project**.

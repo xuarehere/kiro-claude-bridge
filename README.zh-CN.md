@@ -62,7 +62,7 @@ node src/index.js --demo
 ```
 
 - 打开 **`http://127.0.0.1:3457?lang=zh-CN`**（或打开英文默认页后点击右上角 **`中文`** 按钮），即可测试全部 **20 个 A–Z 模型卡片**、推理深度设置弹窗、API 对话测试台与协议端点；宿主 `~/.claude.json` 与桌面客户端配置处于只读受保护状态。
-- 详细评审说明请阅读 [docs/kiro.md](docs/kiro.md) 与 [docs/demos/README.md](docs/demos/README.md)。
+- 详细评审说明请阅读 [docs/kiro.md](docs/kiro.md)、[docs/demos/README.md](docs/demos/README.md)，或直接观看 **YouTube 实录演示视频**：https://youtu.be/bk3r2uZPXOc 。
 
 ---
 

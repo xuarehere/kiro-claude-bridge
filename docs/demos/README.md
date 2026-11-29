@@ -8,6 +8,8 @@ All demo assets in this directory were generated reproducibly in **Zero-Login De
 
 ## 1. Recorded Walkthrough Video (`H.264 / yuv420p`)
 
+- **YouTube Watch Link**: https://youtu.be/bk3r2uZPXOc
+
 | Video | Resolution & FPS | Codec | Duration & Size | Walkthrough Coverage |
 | :--- | :--- | :--- | :--- | :--- |
 | **[demo_walkthrough_en.mp4](videos/demo_walkthrough_en.mp4)** | `1280x720` @ `25 fps` | `h264` (`yuv420p`) | `16.4s` (`2.31 MB`) | English Dashboard load (`--demo`), A–Z 20-Model Matrix, Reasoning Effort Modal, Interactive API Playground request on `Claude Opus 5.5` (`high`), Live Proxy Logs verification, and live `EN` ↔ `中文` language toggle. |

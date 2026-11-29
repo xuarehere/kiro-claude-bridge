@@ -77,4 +77,4 @@ node scripts/kiro-diag.js route claude-opus-5.5 --demo
 
 - **English Architecture Whitepapers**: [docs/README.md](README.md) · [Proxy & Routing](01_proxy_and_routing.md) · [Desktop Bypass & Adapters](02_desktop_bypass_and_adapters.md) · [Architecture & Ops](03_architecture_and_ops.md)
 - **Devpost Submission Draft**: [devpost_submission_en.md](devpost_submission_en.md)
-- **Recorded Walkthrough Video & Screenshots**: [demos/README.md](demos/README.md)
+- **Recorded Walkthrough Video & Screenshots**: [demos/README.md](demos/README.md) · **YouTube**: https://youtu.be/bk3r2uZPXOc
