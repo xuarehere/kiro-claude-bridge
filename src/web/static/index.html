@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kiro-Claude-Bridge v4 | Plug-and-Play Control Dashboard</title>
+  <title>Kiro-Claude-Bridge v4 | Haunted Spectral Gateway</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,11 +15,19 @@
   <header class="app-header">
     <div class="container-max header-inner">
       <div class="brand-group">
-        <div class="brand-logo">K</div>
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2c-4.4 0-8 3.4-8 7.8V21l2.7-2 2.6 2 2.7-2 2.7 2 2.6-2 2.7 2V9.8C20 5.4 16.4 2 12 2z"/>
+            <circle cx="9.2" cy="10.2" r="1.1" fill="currentColor"/>
+            <circle cx="14.8" cy="10.2" r="1.1" fill="currentColor"/>
+            <path d="M9.5 14.3c.7.7 1.5 1 2.5 1s1.8-.3 2.5-1"/>
+          </svg>
+        </div>
         <div>
           <div class="brand-title">
             <h1>Kiro-Claude-Bridge</h1>
             <span class="version-pill font-mono" data-i18n="header.versionPill">v4.1.0 · Zero-Dep Plug-and-Play</span>
+            <span class="costume-badge" data-i18n="header.costumeBadge">🎃 Spectral Tunnel</span>
           </div>
           <p class="brand-sub" data-i18n="header.subtitle">Kiro IDE -&gt; Claude Desktop / Claude Code / OpenAI Gateway (Zero Auto-Start)</p>
         </div>
@@ -30,6 +38,10 @@
           <span class="dot dot-red" id="status-dot"></span>
           <span id="proxy-status-text" data-i18n="header.checking">Checking...</span>
         </div>
+
+        <button id="btn-costume-toggle" class="btn btn-slate btn-sm" type="button" data-i18n-title="header.costumeTitle" title="Switch Haunted Costume / Clean Lab UI">
+          <span id="btn-costume-text" data-i18n="header.costumeBtn">🕯️ Clean Lab</span>
+        </button>
 
         <button id="btn-lang-toggle" class="btn btn-slate btn-sm" type="button" title="Switch Language / 切换语言">
           <i data-lucide="globe"></i>

@@ -583,3 +583,107 @@ button:disabled { cursor: not-allowed; opacity: 0.65; }
   margin-top: 2rem;
 }
 .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+
+/* Kiroween 2026 Costume Contest: Spectral Haunted Gateway Mode (WCAG >= 4.5:1) */
+html[data-costume="haunted"] {
+  --bg-page: #07030f;
+  --bg-header: rgba(14, 7, 29, 0.92);
+  --bg-surface: #120924;
+  --bg-surface-alt: #1b0e33;
+  --bg-card-inner: #0b0518;
+  --bg-input: #07030f;
+  --bg-pill: #231242;
+  --bg-overlay: rgba(5, 2, 12, 0.84);
+  --border-subtle: #2e1954;
+  --border-strong: #5b21b6;
+  --text-primary: #f5f3ff;
+  --text-heading: #ffffff;
+  --text-secondary: #e2d9f3;
+  --text-muted: #bfaee3;
+  --text-sky: #f97316;
+  --text-emerald: #34d399;
+  --text-rose: #fb7185;
+  --text-purple: #d8b4fe;
+  --text-amber: #fbbf24;
+  --bg-soft-sky: rgba(249, 115, 22, 0.16);
+  --border-soft-sky: rgba(251, 146, 60, 0.45);
+  --bg-soft-indigo: rgba(168, 85, 247, 0.2);
+  --text-soft-indigo: #f3e8ff;
+  --border-soft-indigo: rgba(192, 132, 252, 0.45);
+  --bg-soft-purple: rgba(168, 85, 247, 0.18);
+  --text-soft-purple: #f3e8ff;
+  --border-soft-purple: rgba(192, 132, 252, 0.45);
+  --bg-soft-emerald: rgba(16, 185, 129, 0.15);
+  --text-soft-emerald: #6ee7b7;
+  --border-soft-emerald: rgba(52, 211, 153, 0.38);
+  --bg-soft-amber: rgba(245, 158, 11, 0.18);
+  --text-soft-amber: #fde68a;
+  --border-soft-amber: rgba(251, 191, 36, 0.42);
+  --bg-conflict: linear-gradient(135deg, rgba(159, 18, 57, 0.48), rgba(28, 10, 48, 0.96));
+  --text-conflict-title: #ffe4e6;
+  --bg-demo-banner: linear-gradient(90deg, rgba(88, 28, 135, 0.36), rgba(6, 78, 59, 0.32));
+  --border-demo-banner: rgba(192, 132, 252, 0.48);
+  --text-demo-banner: #f3e8ff;
+  --btn-primary-bg: #c2410c;
+  --btn-primary-hover: #ea580c;
+  --btn-primary-text: #ffffff;
+  --btn-slate-bg: #231242;
+  --btn-slate-hover: #351c63;
+  --btn-slate-text: #f5f3ff;
+  --focus-ring: #f97316;
+}
+
+html[data-costume="haunted"] body {
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(168, 85, 247, 0.18), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(249, 115, 22, 0.14), transparent 32%),
+    radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.08), transparent 40%);
+}
+
+html[data-costume="haunted"] .brand-logo {
+  background: linear-gradient(135deg, #ea580c, #7e22ce);
+  box-shadow: 0 0 22px rgba(249, 115, 22, 0.42), 0 0 10px rgba(168, 85, 247, 0.4);
+  animation: spectralFloat 3.6s ease-in-out infinite;
+}
+
+html[data-costume="haunted"] .dot-green {
+  box-shadow: 0 0 10px #10b981, 0 0 20px rgba(16, 185, 129, 0.55);
+  animation: ectoPulse 2s ease-in-out infinite;
+}
+
+html[data-costume="haunted"] .hero-card-sky {
+  background: linear-gradient(145deg, rgba(126, 34, 206, 0.22), rgba(194, 65, 12, 0.12));
+  border-color: rgba(249, 115, 22, 0.35);
+}
+
+html[data-costume="haunted"] .panel-section,
+html[data-costume="haunted"] .stat-card,
+html[data-costume="haunted"] .hero-card {
+  box-shadow: 0 10px 30px rgba(4, 1, 12, 0.45);
+}
+
+.costume-badge {
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.16rem 0.55rem;
+  border-radius: 9999px;
+  background: rgba(249, 115, 22, 0.16);
+  color: #fdba74;
+  border: 1px solid rgba(251, 146, 60, 0.45);
+}
+html[data-costume="haunted"] .costume-badge {
+  display: inline-flex;
+}
+
+@keyframes spectralFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes ectoPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.65; transform: scale(1.25); }
+}

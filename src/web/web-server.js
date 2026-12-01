@@ -31,7 +31,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export function createWebApp() {
-  const app = createHttpApp({ loopbackOnly: true, enableCors: true });
+  const app = createHttpApp({ loopbackOnly: !isDemoMode(), enableCors: true });
   app.use(jsonBodyParser({ limitBytes: 15 * 1024 * 1024 }));
   app.use(serveStatic(path.join(__dirname, 'static')));
 
@@ -273,12 +273,12 @@ export function createWebApp() {
         }
       }
 
-      if (takeover) {
+      if (takeover && !isDemoMode()) {
         await freePort(targetPort);
       }
 
       let autostartResult = null;
-      if (disableLegacyAutostart) {
+      if (disableLegacyAutostart && !isDemoMode()) {
         autostartResult = removeLegacyAutoStart();
       }
 
@@ -333,6 +333,9 @@ export function createWebApp() {
   // POST /api/disable-legacy-autostart
   app.post('/api/disable-legacy-autostart', (_req, res) => {
     try {
+      if (isDemoMode()) {
+        return res.json({ success: true, demoSimulated: true, removed: [] });
+      }
       const result = removeLegacyAutoStart();
       res.json({ success: true, ...result });
     } catch (err) {
@@ -343,6 +346,9 @@ export function createWebApp() {
   // POST /api/create-shortcuts
   app.post('/api/create-shortcuts', (_req, res) => {
     try {
+      if (isDemoMode()) {
+        return res.json({ success: true, demoSimulated: true, created: ['Demo Sandbox (host desktop untouched)'] });
+      }
       const result = createDesktopShortcuts();
       res.json(result);
     } catch (err) {
@@ -399,13 +405,13 @@ export function createWebApp() {
 
 let webServerInstance = null;
 
-export function startWebServer(port = CONFIG.WEB_PORT) {
+export function startWebServer(port = CONFIG.WEB_PORT, host = CONFIG.WEB_HOST) {
   if (webServerInstance) return Promise.resolve(webServerInstance);
 
   return new Promise((resolve, reject) => {
     const app = createWebApp();
     let settled = false;
-    const candidate = app.listen(port);
+    const candidate = app.listen(port, host);
 
     candidate.once('error', (err) => {
       webServerInstance = null;

@@ -57,7 +57,11 @@ async function main() {
   if (langIdx !== -1 && args[langIdx + 1]) {
     process.env.KIRO_LANG = args[langIdx + 1];
   }
-  if (demoFlag) {
+  const hostIdx = args.indexOf('--host');
+  if (hostIdx !== -1 && args[hostIdx + 1]) {
+    CONFIG.WEB_HOST = args[hostIdx + 1];
+  }
+  if (demoFlag || isDemoMode()) {
     enableDemoMode();
   }
 

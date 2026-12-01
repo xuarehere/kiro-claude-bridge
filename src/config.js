@@ -23,7 +23,8 @@ const desktopConfigLibDir = resolveClaudeDesktopConfigDir();
 export const CONFIG = {
   PROJECT_ROOT,
   PROXY_PORT: parseInt(process.env.PROXY_PORT || String(persisted.proxyPort || 3456), 10),
-  WEB_PORT: parseInt(process.env.WEB_PORT || String(persisted.webPort || 3457), 10),
+  WEB_PORT: parseInt(process.env.PORT || process.env.WEB_PORT || String(persisted.webPort || 3457), 10),
+  WEB_HOST: process.env.HOST || '127.0.0.1',
   KIRO_VERSION: process.env.KIRO_VERSION || '1.0.231',
   KIRO_RUNTIME_ENDPOINT: process.env.KIRO_RUNTIME_ENDPOINT || 'https://runtime.us-east-1.kiro.dev',
 

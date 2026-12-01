@@ -48,6 +48,7 @@ function applyStaticTranslations(previousLang = null) {
   });
   const langBtnText = document.getElementById('btn-lang-text');
   if (langBtnText) langBtnText.textContent = t('header.langBtn');
+  updateCostumeButtonText();
 
   const promptEl = document.getElementById('playground-prompt');
   if (promptEl && previousLang && dictCache[previousLang]?.['playground.defaultPrompt']) {
@@ -538,7 +539,30 @@ async function switchLanguage(nextLang) {
   renderIcons();
 }
 
+function updateCostumeButtonText() {
+  const mode = document.documentElement.getAttribute('data-costume') || 'haunted';
+  const el = document.getElementById('btn-costume-text');
+  if (el) {
+    el.textContent = mode === 'haunted' ? t('header.costumeBtn') : t('header.costumeBtnHaunted');
+  }
+}
+
+function initCostumeMode() {
+  const saved = localStorage.getItem('kcb_costume');
+  const mode = saved === 'lab' ? 'lab' : 'haunted';
+  document.documentElement.setAttribute('data-costume', mode);
+  updateCostumeButtonText();
+}
+
 function setupEvents() {
+  document.getElementById('btn-costume-toggle')?.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-costume') || 'haunted';
+    const next = current === 'haunted' ? 'lab' : 'haunted';
+    document.documentElement.setAttribute('data-costume', next);
+    localStorage.setItem('kcb_costume', next);
+    updateCostumeButtonText();
+  });
+
   document.getElementById('btn-lang-toggle')?.addEventListener('click', () => {
     const next = currentLang === 'en' ? 'zh-CN' : 'en';
     switchLanguage(next);
@@ -737,6 +761,7 @@ function setupEvents() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   await loadLocale(resolveInitialLang());
+  initCostumeMode();
   applyStaticTranslations();
   renderIcons();
   setupEvents();
